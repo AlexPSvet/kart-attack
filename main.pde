@@ -1,13 +1,12 @@
-PShape car;
+Joueur joueur;
 PShape env;
 PImage envTexture;
 
 void setup() {
     size(800, 800, P3D);
-    car = loadShape("ressources/Car.obj");
+    joueur = new Joueur();
     envTexture = loadImage("ressources/desert.png");
     drawEnv();
-    car.scale(60);
 }
 
 void draw() {
@@ -17,7 +16,7 @@ void draw() {
     rotateZ(PI); // Retourner la voiture pour qu'elle soit orientée vers l'avant
     pushMatrix();
     rotateY(frameCount * 0.01);
-    shape(car);
+    joueur.draw();
     popMatrix();
 }
 
