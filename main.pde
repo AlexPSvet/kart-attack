@@ -2,6 +2,8 @@ Joueur joueur;
 PShape env;
 PImage envTexture;
 
+boolean forward, backward, left, right; // Movement direction variables
+
 void setup() {
     size(500, 500, P3D);
     joueur = new Joueur();
@@ -27,8 +29,22 @@ void mouseWheel(MouseEvent event) {
     joueur.zoom(e);
 }
 
+void keyPressed() {
+    if (key == 'w') forward = true; // avancer
+    if (key == 's') backward = true; // reculer
+    if (key == 'a') left = true; // tourner gauche
+    if (key == 'd') right = true; // tourner droite
+}
+
+void keyReleased() {
+    if (key == 'w') forward = false;
+    if (key == 's') backward = false;
+    if (key == 'a') left = false;
+    if (key == 'd') right = false;
+}
+
 void drawEnv() {
-  float length = 1000;
+  float length = 2000;
   env = createShape(GROUP);
 
   textureMode(NORMAL); // obligatoire pour utiliser u,v de 0 à 1

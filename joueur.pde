@@ -6,21 +6,50 @@ class Joueur {
 
     class Voiture {
         PShape model;
+
         PVector position;
+        float rotationY;
+        float speed;
 
         public Voiture() {
             model = loadShape("ressources/Car.obj");
             model.scale(60);
             position = new PVector(0, 0, 0);
+            rotationY = 0;
+            speed = 0;
         }
 
         public void draw() {
+            update();
+            car.control(forward, backward, left, right);
+
+            pushMatrix();
+            translate(position.x, position.y, position.z);
+            rotateY(rotationY);
+            rotateX(PI); // orienter la voiture à plat
+            rotateY(PI); // orienter la voiture sur bonne direction
             shape(model);
+            popMatrix();
+        }
+
+        public void update() {
+            // avancer dans la direction de rotation
+            position.x += sin(rotationY) * speed;
+            position.z += cos(rotationY) * speed;
         }
 
         public void move(float dx, float dz) {
             position.x += dx;
             position.z += dz;
+        }
+
+        public void control(boolean f, boolean b, boolean l, boolean r) {
+            if (f) speed = 3;
+            else if (b) speed = -2;
+            else speed = 0;
+
+            if (l) rotationY += 0.05;
+            if (r) rotationY -= 0.05;
         }
 
         public PVector getPosition() {
@@ -49,15 +78,12 @@ class Joueur {
 
         PVector carPos = car.getPosition();
         camera(
-            posCamera.x, posCamera.y, posCamera.z,
+            posCamera.x + carPos.x, posCamera.y + carPos.y, posCamera.z + carPos.z,
             carPos.x, carPos.y, carPos.z, // point de vue vers la voiture
             0, 1, 0
         );
 
-        pushMatrix();
-        rotateX(PI);
         car.draw();
-        popMatrix();
     }
 
     public void zoom(float e) {
