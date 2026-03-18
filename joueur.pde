@@ -6,14 +6,30 @@ class Joueur {
 
     class Voiture {
         PShape model;
+        PVector position;
 
         public Voiture() {
             model = loadShape("ressources/Car.obj");
             model.scale(60);
+            position = new PVector(0, 0, 0);
         }
 
         public void draw() {
             shape(model);
+        }
+
+        public void move(float dx, float dz) {
+            position.x += dx;
+            position.z += dz;
+        }
+
+        public PVector getPosition() {
+            return position;
+        }
+
+        public void setPosition(float x, float z) {
+            position.x = x;
+            position.z = z;
         }
     }
 
@@ -31,9 +47,10 @@ class Joueur {
         posCamera.y = distance * sin(angleY);
         posCamera.z = distance * cos(angleY) * sin(angleX);
 
+        PVector carPos = car.getPosition();
         camera(
             posCamera.x, posCamera.y, posCamera.z,
-            0, 0, 0,
+            carPos.x, carPos.y, carPos.z, // point de vue vers la voiture
             0, 1, 0
         );
 
