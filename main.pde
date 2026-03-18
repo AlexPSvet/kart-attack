@@ -3,7 +3,7 @@ PShape env;
 PImage envTexture;
 
 void setup() {
-    size(800, 800, P3D);
+    size(500, 500, P3D);
     joueur = new Joueur();
     envTexture = loadImage("ressources/desert.png");
     drawEnv();
@@ -11,17 +11,24 @@ void setup() {
 
 void draw() {
     background(255);
-    translate(width / 2, height / 2, 200);
-    shape(env);
-    rotateZ(PI); // Retourner la voiture pour qu'elle soit orientée vers l'avant
-    pushMatrix();
-    rotateY(frameCount * 0.01);
+
+    // Joueur et caméra
     joueur.draw();
+
+    // Dessiner l'environnement
+    pushMatrix();
+    translate(0, -env.getHeight() / 2, 0);
+    shape(env);
     popMatrix();
 }
 
+void mouseWheel(MouseEvent event) {
+    float e = event.getCount();
+    joueur.zoom(e);
+}
+
 void drawEnv() {
-  float length = 5000;
+  float length = 1000;
   env = createShape(GROUP);
 
   textureMode(NORMAL); // obligatoire pour utiliser u,v de 0 à 1
@@ -30,12 +37,12 @@ void drawEnv() {
   int faceHeight = envTexture.height / 3;
 
   // Extraire chaque face
-  PImage topImg    = envTexture.get(faceWidth, 0, faceWidth, faceHeight);
+  PImage topImg = envTexture.get(faceWidth, 0, faceWidth, faceHeight);
   PImage bottomImg = envTexture.get(faceWidth, 2*faceHeight, faceWidth, faceHeight);
-  PImage leftImg   = envTexture.get(0, faceHeight, faceWidth, faceHeight);
-  PImage frontImg  = envTexture.get(faceWidth, faceHeight, faceWidth, faceHeight);
-  PImage rightImg  = envTexture.get(2*faceWidth, faceHeight, faceWidth, faceHeight);
-  PImage backImg   = envTexture.get(3*faceWidth, faceHeight, faceWidth, faceHeight);
+  PImage leftImg = envTexture.get(0, faceHeight, faceWidth, faceHeight);
+  PImage frontImg = envTexture.get(faceWidth, faceHeight, faceWidth, faceHeight);
+  PImage rightImg = envTexture.get(2*faceWidth, faceHeight, faceWidth, faceHeight);
+  PImage backImg = envTexture.get(3*faceWidth, faceHeight, faceWidth, faceHeight);
 
   // FACE AVANT
   PShape front = createShape();
