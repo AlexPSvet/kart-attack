@@ -13,7 +13,7 @@ class Joueur {
 
         public Voiture() {
             model = loadShape("ressources/Car.obj");
-            model.scale(60);
+            model.scale(30);
             position = new PVector(0, 0, 0);
             rotationY = 0;
             speed = 0;
@@ -69,7 +69,7 @@ class Joueur {
 
     public void draw() {
         float angleX = map(mouseX, 0, width, -PI, PI); // rotation horizontale
-        float angleY = map(mouseY, 0, height, -PI/4, PI/4); // hauteur limitée
+        float angleY = map(mouseY, 0, height, PI/4, -PI/4); // hauteur limitée
 
         // Conversion sphérique à cartésien
         posCamera.x = distance * cos(angleY) * cos(angleX);
@@ -89,5 +89,10 @@ class Joueur {
     public void zoom(float e) {
         distance += e * 20;
         distance = constrain(distance, 100, 1000);
+    }
+
+    public PVector getCam() {
+        PVector posCar = car.getPosition();
+        return new PVector (posCamera.x + posCar.x, posCamera.y + posCar.y, posCamera.z + posCar.z);
     }
 }

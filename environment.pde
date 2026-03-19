@@ -2,17 +2,15 @@ class Environment {
 
     private PImage envTexture;
     private PShape env;
+    private PImage groundTex;
+    private float length = 4000;
 
     public Environment() {
         envTexture = loadImage("ressources/desert.png");
-        pushMatrix();
-        translate(0, -env.getHeight() / 2, 0);
-        shape(env);
-        popMatrix();
+        build(); // construits les faces du cube pour l'environnement
     }
 
-    public void draw() {
-        float length = 2000;
+    public void build() {
         env = createShape(GROUP);
 
         textureMode(NORMAL); // obligatoire pour utiliser u,v de 0 à 1
@@ -27,6 +25,8 @@ class Environment {
         PImage frontImg = envTexture.get(faceWidth, faceHeight, faceWidth, faceHeight);
         PImage rightImg = envTexture.get(2*faceWidth, faceHeight, faceWidth, faceHeight);
         PImage backImg = envTexture.get(3*faceWidth, faceHeight, faceWidth, faceHeight);
+
+        groundTex = bottomImg;
 
         // FACE AVANT
         PShape front = createShape();
@@ -99,5 +99,35 @@ class Environment {
         bottom.vertex(-length, length, -length, 0, 1);
         bottom.endShape();
         env.addChild(bottom);
+    }
+
+    public void draw(PVector posCam) {
+        /* dessin des montagnes dans le fond */
+        hint(DISABLE_DEPTH_TEST); // sinon on ne les voit pas
+        pushMatrix();
+        // on place l'environnement par rapport à la caméra
+        translate(posCam.x, posCam.y, posCam.z);
+        shape(env);
+        popMatrix();
+        hint(ENABLE_DEPTH_TEST);
+
+        /* dessin du sol physique */
+        pushMatrix();
+
+        translate(0, 0, 0); // au même niveau que la voiture
+        rotateX(HALF_PI);
+        noStroke();
+        textureMode(NORMAL);
+        float size = 10000; // taille du sol physique
+        
+        beginShape();
+        texture(groundTex);
+        vertex(-size, -size, 0, 0, 0);
+        vertex(size, -size, 0, 1, 0);
+        vertex(size, size, 0, 1, 1);
+        vertex(-size, size, 0, 0, 1);
+        endShape();
+
+        popMatrix();
     }
 }
