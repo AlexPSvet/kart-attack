@@ -1,6 +1,5 @@
 Joueur joueur;
-PShape env;
-PImage envTexture;
+Environment env;
 
 boolean forward, backward, left, right; // Movement direction variables
 
