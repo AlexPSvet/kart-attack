@@ -44,7 +44,7 @@ class Joueur {
         }
 
         public void control(boolean f, boolean b, boolean l, boolean r) {
-            if (f) speed = 3;
+            if (f) speed = 8;
             else if (b) speed = -2;
             else speed = 0;
 

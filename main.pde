@@ -1,11 +1,16 @@
 Joueur joueur;
 Environment env;
+Track track;
 
 boolean forward, backward, left, right; // Movement direction variables
 
 void setup() {
     fullScreen(P3D);
+
+    ArrayList<PVector> pts = buildCircularTrack(1000, 20);
+
     joueur = new Joueur();
+    track = new Track(pts, 200);
     env = new Environment();
 }
 
@@ -17,6 +22,8 @@ void draw() {
 
     // Joueur et caméra
     joueur.draw();
+
+    track.draw();
 }
 
 void mouseWheel(MouseEvent event) {
