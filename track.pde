@@ -1,14 +1,19 @@
 class Track {
     private ArrayList<PVector> Points;
     private PShape trackShape;
+
     private PImage trackTex;
+    private float trackTexWide = 4.0;
+    private int texHeight = 200;
+    private int texWidth = 200;
+
     private int trackWidth;
-    private int segments = 50;
+    private int segments = 60;
 
     public Track(ArrayList<PVector> points, int width) {
         Points = points;
         trackWidth = width;
-        trackTex = buildTex(200, 200);
+        trackTex = buildTex(texWidth, texHeight);
         build_trackShape();
     }
 
@@ -17,14 +22,21 @@ class Track {
         tx.loadPixels();
         for (int j = 0; j < h; j++) {
             // On définit la couleur alternée selon la ligne 'j'
-            // On divise h en sections (par exemple 4 sections)
-            int sections = 4;
-            int sideWidth = 15;
-            int alternance = (j / (h/4)) % 2; 
+            /** On divise h = longueur d'un segment de route, en sections  
+                sideWidth = largeur des bords du circuit 
+                alternance : naturellement h/sections donne la hauteur d'une section
+                et on a que j/(h/sections) donne alors la section dans laquelle on se
+                trouve, puis le modulo permet de prendre la parité pour avoir la couleur du côté.
+                l'expression en dessous est totalement équivalente avec un peu de maths, juste plus
+                simple à lire.
+            */
+            int sections = 8;
+            int sideWidth = 15; 
+            int alternance = (j*sections/h) % 2; 
             int sideColor = (alternance == 0) ? color(255, 0, 0) : color(255, 255, 255);
             for (int i = 0; i < w; i++) {
                 if (i < sideWidth || i >= w - sideWidth) { 
-                    // Bord gauche (alterné)
+                    // Bord gauche et droit qui alterne
                     tx.pixels[j * w + i] = sideColor; 
                 } else {
                     // Milieu (bitume gris)
@@ -36,50 +48,69 @@ class Track {
         return tx;
     }
 
+
+    /** Construit le circuit selon les points de contrôle donnés à la construction.
+        On choisit TRIANGLE_STRIP pour les deux raisons suivantes: 
+            - TRIANGLES n'est pas très efficace en terme de mémoire, et en terme de lecture, avec une arête commune 
+              on envoie deux fois les mêmes points un peu lourdement (personnellement j'ai du mal à le lire avec triangles à postériori)
+              et avec un dessin je trouve que TRIANGLE_STRIP ne nécessite que n+2 points alors que TRIANGLES en a besoin de 3n
+            - QUADS c'est deux triangles en réalité, donc même si c'est que quatre points à donner, le découpage
+              interne (très probablement arbitraire) fait par la machine peut être étrange en 3D.
+    */
     public void build_trackShape() {
         int n = Points.size();
-        trackShape = createShape(GROUP);
-        textureMode(NORMAL);
-        for (int i = 0; i < n ; i++) {
-            PVector p0 = Points.get(i%n);
-            PVector p1 = Points.get((i+1)%n);
-            PVector p2 = Points.get((i+2)%n);
-            PVector p3 = Points.get((i+3)%n);
+        // pour gérer la hauteur.
+        PVector vec_sky = new PVector(0, 1, 0);
+        // On crée un seul objet PShape pour toute la piste
+        trackShape = createShape();
+        trackShape.beginShape(TRIANGLE_STRIP);
+        trackShape.noStroke();
+
+        trackShape.texture(trackTex);
+        textureWrap(REPEAT); // repète le motif
+        trackShape.textureMode(NORMAL); // 0 à 1 pour les textures
+
+        for (int i = 0; i < n; i+=3) {
+            /** Points de contrôle 
+                les modulos permettent de revenir au point de départ tout seul.
+            */
+            PVector p0 = Points.get(i % n);
+            PVector p1 = Points.get((i + 1) % n);
+            PVector p2 = Points.get((i + 2) % n);
+            PVector p3 = Points.get((i + 3) % n);
 
             for (int s = 0; s < segments; s++) {
-                float t0 = s/(float)segments;
-                float t1 = (s+1)/(float)segments;
-                // Points sur la courbe de Bézier
-                PVector pt0 = new PVector(bezierPoint(p0.x, p1.x, p2.x, p3.x, t0), 0, bezierPoint(p0.y, p1.y, p2.y, p3.y, t0));
-                PVector pt1 = new PVector(bezierPoint(p0.x, p1.x, p2.x, p3.x, t1), 0, bezierPoint(p0.y, p1.y, p2.y, p3.y, t1));
-            
-                // vecteur perpendiculaire pour la largeur de la piste (technique du prof)
-                PVector dir = PVector.sub(pt1, pt0).normalize();
-                PVector perp = new PVector(-dir.z, 0, dir.x).mult(trackWidth/2);
+                float t = s / (float)segments;
+                
+                // Calcul de la position sur la courbe 
+                float x = bezierPoint(p0.x, p1.x, p2.x, p3.x, t);
+                float y = bezierPoint(p0.y, p1.y, p2.y, p3.y, t);
+                float z = bezierPoint(p0.z, p1.z, p2.z, p3.z, t); 
+                PVector pos = new PVector(x, y, z);
 
-                // pour les triangles
-                PVector v0 = PVector.add(pt0, perp);
-                PVector v1 = PVector.sub(pt0, perp);
-                PVector v2 = PVector.sub(pt1, perp);
-                PVector v3 = PVector.add(pt1, perp);
+                // Calcul du vecteur directeur pour orienter la largeur
+                float dirx = bezierTangent(p0.x, p1.x, p2.x, p3.x, t);
+                float diry = bezierTangent(p0.y, p1.y, p2.y, p3.y, t);
+                float dirz = bezierTangent(p0.z, p1.z, p2.z, p3.z, t);
+                PVector dir = new PVector(dirx, diry, dirz).normalize();
+                
+                // Vecteur perpendiculaire pour les côtés de la route qu'on obtient avec un produit vectoriel 
+                PVector perp = dir.cross(vec_sky).normalize().mult(trackWidth / 2.0);
 
-                PShape triangles = createShape();
-                triangles.beginShape(TRIANGLES);
-                // on fait avec deux triangles (quad faisait un résultat étrange, peut être qu'on y reviendra)
-                triangles.noStroke();
-                triangles.texture(trackTex);
-                triangles.vertex(v0.x, v0.y, v0.z, 0, 0);
-                triangles.vertex(v1.x, v1.y, v1.z, 1, 0);
-                triangles.vertex(v2.x, v2.y, v2.z, 1, 1);
+                // Calcul des positions des bords par rapport au centre
+                PVector vLeft = PVector.add(pos, perp);
+                PVector vRight = PVector.sub(pos, perp);
 
-                triangles.vertex(v0.x, v0.y, v0.z, 0, 0);
-                triangles.vertex(v2.x, v2.y, v2.z, 1, 1);
-                triangles.vertex(v3.x, v3.y, v3.z, 0, 1);
+                // progresse avec i et t pour que la texture défile
+                float vTex = (i/3.0 + t) * trackTexWide; // trackTexWide pour étirer ou compresser la texture
 
-                triangles.endShape();
-                trackShape.addChild(triangles);
+                trackShape.vertex(vLeft.x, vLeft.y, vLeft.z, 0, vTex);
+                trackShape.vertex(vRight.x, vRight.y, vRight.z, 1, vTex);
             }
         }
+
+        // On ferme la boucle proprement pour rejoindre le premier point
+        trackShape.endShape();
     }
 
     public void draw() {
@@ -90,13 +121,31 @@ class Track {
     }
 }
 
+/** pour les tests de construction de circuit
+*/
 ArrayList<PVector> buildCircularTrack(float radius, int numPoints) {
     ArrayList<PVector> points = new ArrayList<PVector>();
     for (int i = 0; i < numPoints; i++) {
         float angle = TWO_PI * i / numPoints;
         float x = radius * cos(angle);
-        float y = radius * sin(angle);
-        points.add(new PVector(x, y, 0)); // piste plate en 2D
+        float y = (sin(angle) + 1) * 25;
+        float z = radius * sin(angle);
+        points.add(new PVector(x, y, z)); // piste 3d circulaire
+    }
+    return points;
+}
+
+ArrayList<PVector> build3DTrack() {
+    ArrayList<PVector> points = new ArrayList<PVector>();
+    // PVector(x, altitude, z)
+    points.add(new PVector(0, -190, 0));
+    points.add(new PVector(400, -150, 50));
+    points.add(new PVector(800, 0, 300));
+    points.add(new PVector(600, -100, 600));
+    points.add(new PVector(200, -300, 800));
+    points.add(new PVector(-200, -200, 400));
+    for (PVector p : points) {
+        p.mult(5);
     }
     return points;
 }

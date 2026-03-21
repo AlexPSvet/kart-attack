@@ -113,8 +113,6 @@ class Environment {
 
         /* dessin du sol physique */
         pushMatrix();
-
-        translate(0, 0, 0); // au même niveau que la voiture
         rotateX(HALF_PI);
         noStroke();
         textureMode(NORMAL);

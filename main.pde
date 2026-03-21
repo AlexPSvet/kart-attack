@@ -3,12 +3,13 @@ Environment env;
 Track track;
 
 boolean forward, backward, left, right; // Movement direction variables
+boolean isNight; // mode nuit
 
 void setup() {
     fullScreen(P3D);
 
-    ArrayList<PVector> pts = buildCircularTrack(1000, 20);
-
+    // ArrayList<PVector> pts = buildCircularTrack(500, 30);
+    ArrayList<PVector> pts = build3DTrack();
     joueur = new Joueur();
     track = new Track(pts, 200);
     env = new Environment();
@@ -16,10 +17,8 @@ void setup() {
 
 void draw() {
     background(255);
-
-    // Dessiner l'environnement
+    // on dessine l'environnement
     env.draw(joueur.getCam());
-
     // Joueur et caméra
     joueur.draw();
 
@@ -36,6 +35,7 @@ void keyPressed() {
     if (key == 's') backward = true; // reculer
     if (key == 'a' || key == 'q') left = true; // tourner gauche
     if (key == 'd') right = true; // tourner droite
+    if (key == 'n') isNight = !isNight;
 }
 
 void keyReleased() {
