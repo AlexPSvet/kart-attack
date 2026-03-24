@@ -1,30 +1,41 @@
 class Environment {
 
     private PImage envTexture;
-    private PShape env;
+    private PImage envTexNight;
+    private PShape envDay;
+    private PShape envNight;
     private PImage groundTex;
     private float length = 4000;
 
     public Environment() {
         envTexture = loadImage("ressources/desert.png");
-        build(); // construits les faces du cube pour l'environnement
+        envTexNight = envTexture;
+        // construit deux PShapes, un pour le jour et un pour la nuit
+        envNight = build(envTexNight, true);
+        envDay = build(envTexture, false);
     }
 
-    public void build() {
-        env = createShape(GROUP);
+    public PShape build(PImage envTex, boolean isNight) {
+        PShape env = createShape(GROUP);
 
         textureMode(NORMAL); // obligatoire pour utiliser u,v de 0 à 1
 
-        int faceWidth  = envTexture.width / 4;
-        int faceHeight = envTexture.height / 3;
+        if (isNight) {
+            tint(25, 25, 112);
+        } else {
+            noTint();
+        }
+
+        int faceWidth  = envTex.width / 4;
+        int faceHeight = envTex.height / 3;
 
         // Extraire chaque face
-        PImage topImg = envTexture.get(faceWidth, 0, faceWidth, faceHeight);
-        PImage bottomImg = envTexture.get(faceWidth, 2*faceHeight, faceWidth, faceHeight);
-        PImage leftImg = envTexture.get(0, faceHeight, faceWidth, faceHeight);
-        PImage frontImg = envTexture.get(faceWidth, faceHeight, faceWidth, faceHeight);
-        PImage rightImg = envTexture.get(2*faceWidth, faceHeight, faceWidth, faceHeight);
-        PImage backImg = envTexture.get(3*faceWidth, faceHeight, faceWidth, faceHeight);
+        PImage topImg = envTex.get(faceWidth, 0, faceWidth, faceHeight);
+        PImage bottomImg = envTex.get(faceWidth, 2*faceHeight, faceWidth, faceHeight);
+        PImage leftImg = envTex.get(0, faceHeight, faceWidth, faceHeight);
+        PImage frontImg = envTex.get(faceWidth, faceHeight, faceWidth, faceHeight);
+        PImage rightImg = envTex.get(2*faceWidth, faceHeight, faceWidth, faceHeight);
+        PImage backImg = envTex.get(3*faceWidth, faceHeight, faceWidth, faceHeight);
 
         groundTex = bottomImg;
 
@@ -99,6 +110,8 @@ class Environment {
         bottom.vertex(-length, length, -length, 0, 1);
         bottom.endShape();
         env.addChild(bottom);
+
+        return env;
     }
 
     public void draw(PVector posCam) {
@@ -107,7 +120,11 @@ class Environment {
         pushMatrix();
         // on place l'environnement par rapport à la caméra
         translate(posCam.x, posCam.y, posCam.z);
-        shape(env);
+        if (isNight) {
+            shape(envNight);
+        } else {
+            shape(envDay);
+        }
         popMatrix();
         hint(ENABLE_DEPTH_TEST);
 
@@ -120,6 +137,11 @@ class Environment {
         
         beginShape();
         texture(groundTex);
+        if (isNight) {
+            tint(25, 25, 112);
+        } else {
+            noTint();
+        }
         vertex(-size, -size, 0, 0, 0);
         vertex(size, -size, 0, 1, 0);
         vertex(size, size, 0, 1, 1);
@@ -128,4 +150,16 @@ class Environment {
 
         popMatrix();
     }
+    /*
+    public void drawMiniMap() {
+        hint(DISABLE_DEPTH_TEST);
+        camera();
+        float mini=10;
+        
+        // joueur sur la mini-map
+        fill(0,255,0);
+        ellipse(posX*mini+mini/2,posY*mini+mini/2,mini,mini);
+
+        hint(ENABLE_DEPTH_TEST);
+    }*/
 }

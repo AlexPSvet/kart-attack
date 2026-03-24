@@ -21,6 +21,7 @@ void draw() {
     env.draw(joueur.getCam());
     // Joueur et caméra
     joueur.draw();
+    //env.drawMiniMap();
 
     track.draw();
 }
