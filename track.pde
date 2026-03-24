@@ -16,13 +16,11 @@ class Track {
     public Track(ArrayList<PVector> points, int width) {
         this.points = points;
         trackWidth = width;
-        trackTex = buildTex(texWidth, texHeight);
         trackPoints = new ArrayList<PVector>();
         trackTexDay = buildTex(texWidth, texHeight, false);
         trackTexNight = buildTex(texWidth, texHeight, true);
         trackShapeDay = build_trackShape(trackTexDay);
         trackShapeNight = build_trackShape(trackTexNight);
-        build_trackShape();
     }
 
     public PImage buildTex(int w, int h, boolean isNight) {
@@ -41,8 +39,6 @@ class Track {
                 l'expression en dessous est totalement équivalente avec un peu de maths, juste plus
                 simple à lire.
             */
-            int sections = 8;
-            int sideWidth = 15; 
             int alternance = (j*sections/h) % 2; 
             if (isNight) {
                 // globalement on fait une couleur plus sombre
@@ -76,7 +72,7 @@ class Track {
             - QUADS c'est deux triangles en réalité, donc même si c'est que quatre points à donner, le découpage
               interne (très probablement arbitraire) fait par la machine peut être étrange en 3D.
     */
-    public void build_trackShape() {
+    public PShape build_trackShape(PImage tex) {
         int n = points.size();
         // pour gérer la hauteur.
         PVector vec_sky = new PVector(0, 1, 0);
@@ -178,5 +174,3 @@ ArrayList<PVector> build3DTrack() {
     }
     return points;
 }
-
-
