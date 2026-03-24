@@ -1,9 +1,11 @@
 class Track {
     private ArrayList<PVector> points;
-    private ArrayList<PVector> trackPoints; // points de la piste générés à partir des points de contrôle
-    private PShape trackShape;
+    private ArrayList<PVector> trackPoints; 
+    private PShape trackShapeDay;
+    private PShape trackShapeNight;
 
-    private PImage trackTex;
+    private PImage trackTexDay;
+    private PImage trackTexNight;
     private float trackTexWide = 4.0;
     private int texHeight = 200;
     private int texWidth = 200;
@@ -16,16 +18,23 @@ class Track {
         trackWidth = width;
         trackTex = buildTex(texWidth, texHeight);
         trackPoints = new ArrayList<PVector>();
+        trackTexDay = buildTex(texWidth, texHeight, false);
+        trackTexNight = buildTex(texWidth, texHeight, true);
+        trackShapeDay = build_trackShape(trackTexDay);
+        trackShapeNight = build_trackShape(trackTexNight);
         build_trackShape();
     }
 
-    public PImage buildTex(int w, int h) {
+    public PImage buildTex(int w, int h, boolean isNight) {
         PImage tx = createImage(w, h, RGB);
+        int sideColor;
+        int asphaltColor = 50; // gris de l'asphalt
+        int sections = 8;  // nombre de sections dans un segment de route
+        int sideWidth = 15; // sideWidth = largeur des bords du circuit 
         tx.loadPixels();
         for (int j = 0; j < h; j++) {
-            // On définit la couleur alternée selon la ligne 'j'
-            /** On divise h = longueur d'un segment de route, en sections  
-                sideWidth = largeur des bords du circuit 
+            /** On définit la couleur alternée selon la ligne 'j'
+                On divise h = longueur d'un segment de route, en sections  
                 alternance : naturellement h/sections donne la hauteur d'une section
                 et on a que j/(h/sections) donne alors la section dans laquelle on se
                 trouve, puis le modulo permet de prendre la parité pour avoir la couleur du côté.
@@ -33,16 +42,24 @@ class Track {
                 simple à lire.
             */
             int sections = 8;
-            int sideWidth = 15;
+            int sideWidth = 15; 
             int alternance = (j*sections/h) % 2; 
-            int sideColor = (alternance == 0) ? color(255, 0, 0) : color(255, 255, 255);
+            if (isNight) {
+                // globalement on fait une couleur plus sombre
+                sideColor = (alternance == 0) ? color(100, 0, 0) : color(95);
+            } else {
+                sideColor = (alternance == 0) ? color(255, 0, 0) : color(255, 255, 255);
+            }
             for (int i = 0; i < w; i++) {
                 if (i < sideWidth || i >= w - sideWidth) { 
                     // Bord gauche et droit qui alterne
                     tx.pixels[j * w + i] = sideColor; 
                 } else {
                     // Milieu (bitume gris)
-                    tx.pixels[j * w + i] = color(50); 
+                    if (isNight) {
+                        asphaltColor = 25;
+                    }
+                    tx.pixels[j * w + i] = color(asphaltColor); 
                 }
             }
         }
@@ -64,11 +81,11 @@ class Track {
         // pour gérer la hauteur.
         PVector vec_sky = new PVector(0, 1, 0);
         // On crée un seul objet PShape pour toute la piste
-        trackShape = createShape();
+        PShape trackShape = createShape();
         trackShape.beginShape(TRIANGLE_STRIP);
         trackShape.noStroke();
 
-        trackShape.texture(trackTex);
+        trackShape.texture(tex);
         textureWrap(REPEAT); // repète le motif
         trackShape.textureMode(NORMAL); // 0 à 1 pour les textures
 
@@ -114,12 +131,17 @@ class Track {
 
         // On ferme la boucle proprement pour rejoindre le premier point
         trackShape.endShape();
+        return trackShape;
     }
 
     public void draw() {
         pushMatrix();
         translate(0, -5, 0);
-        shape(trackShape);
+        if (isNight) {
+            shape(trackShapeNight);
+        } else {
+            shape(trackShapeDay);
+        }
         popMatrix();
     }
     
