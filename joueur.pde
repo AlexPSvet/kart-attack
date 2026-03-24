@@ -7,15 +7,20 @@ class Joueur {
     class Voiture {
         PShape model;
 
+        private ArrayList<PVector> points;
+        private int currentIndexSubSegment = 0;
+        private int currentIndexSegment = 0;
+
         PVector position;
-        float rotationY;
+        PVector rotation;
         float speed;
 
-        public Voiture() {
+        public Voiture(Track track) {
+            this.points = track.getTrackPoints();
             model = loadShape("ressources/Car.obj");
             model.scale(30);
-            position = new PVector(0, 0, 0);
-            rotationY = 0;
+            position = points.get(0);
+            rotation = new PVector(0, 0, 0);
             speed = 0;
         }
 
@@ -25,31 +30,51 @@ class Joueur {
 
             pushMatrix();
             translate(position.x, position.y, position.z);
-            rotateY(rotationY);
-            rotateX(PI); // orienter la voiture à plat
-            rotateY(PI); // orienter la voiture sur bonne direction
+            
+            // Appliquer la rotation calculée pour suivre la route
+            rotateY(rotation.y + PI);  // +PI pour orienter dans la bonne direction
+            rotateX(rotation.x + PI);  // +PI pour mettre la voiture à plat
+            rotateZ(rotation.z);
+            
             shape(model);
             popMatrix();
         }
 
         public void update() {
-            // avancer dans la direction de rotation
-            position.x += sin(rotationY) * speed;
-            position.z += cos(rotationY) * speed;
-        }
+            int subDivisionPoints = 400;
+            currentIndexSubSegment += abs(speed) * 2;
+            
+            int nextIndexSegment = (speed > 0) ? 
+                (currentIndexSegment + 1) % points.size() : 
+                (currentIndexSegment - 1 + points.size()) % points.size();
 
-        public void move(float dx, float dz) {
-            position.x += dx;
-            position.z += dz;
+            if (currentIndexSubSegment >= subDivisionPoints) {
+                currentIndexSegment = nextIndexSegment;
+                currentIndexSubSegment = 0;
+            }
+
+            PVector start = points.get(currentIndexSegment);
+            PVector end = points.get(nextIndexSegment);
+            PVector direction = PVector.sub(end, start);  // Vecteur tangent
+            PVector addPos = PVector.mult(direction, abs(currentIndexSubSegment) / (float)subDivisionPoints);
+            position = PVector.add(start, addPos);
+            
+            // Calculer l'angle horizontal (yaw)
+            rotation.y = -atan2(direction.z, direction.x) + PI/2;
+            
+            // Calculer l'angle de la pente (pitch)
+            float distanceXZ = sqrt(direction.x * direction.x + direction.z * direction.z);
+            rotation.x = atan2(direction.y, distanceXZ);
+            
+            rotation.z = 0;
         }
 
         public void control(boolean f, boolean b, boolean l, boolean r) {
-            if (f) speed = 20;
-            else if (b) speed = -2;
-            else speed = 0;
+            if (f) speed += 2;
+            else if (b) speed -= 0.5;
+            else speed *= 0.95; // friction
 
-            if (l) rotationY += 0.05;
-            if (r) rotationY -= 0.05;
+            speed = constrain(speed, -20, 50); // limiter la vitesse
         }
 
         public PVector getPosition() {
@@ -62,8 +87,8 @@ class Joueur {
         }
     }
 
-    public Joueur() {
-        car = new Voiture();
+    public Joueur(Track track) {
+        car = new Voiture(track);
         posCamera = new PVector();
     }
 

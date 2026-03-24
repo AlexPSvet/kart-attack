@@ -1,5 +1,6 @@
 class Track {
-    private ArrayList<PVector> Points;
+    private ArrayList<PVector> points;
+    private ArrayList<PVector> trackPoints; // points de la piste générés à partir des points de contrôle
     private PShape trackShape;
 
     private PImage trackTex;
@@ -11,9 +12,10 @@ class Track {
     private int segments = 60;
 
     public Track(ArrayList<PVector> points, int width) {
-        Points = points;
+        this.points = points;
         trackWidth = width;
         trackTex = buildTex(texWidth, texHeight);
+        trackPoints = new ArrayList<PVector>();
         build_trackShape();
     }
 
@@ -31,7 +33,7 @@ class Track {
                 simple à lire.
             */
             int sections = 8;
-            int sideWidth = 15; 
+            int sideWidth = 15;
             int alternance = (j*sections/h) % 2; 
             int sideColor = (alternance == 0) ? color(255, 0, 0) : color(255, 255, 255);
             for (int i = 0; i < w; i++) {
@@ -58,7 +60,7 @@ class Track {
               interne (très probablement arbitraire) fait par la machine peut être étrange en 3D.
     */
     public void build_trackShape() {
-        int n = Points.size();
+        int n = points.size();
         // pour gérer la hauteur.
         PVector vec_sky = new PVector(0, 1, 0);
         // On crée un seul objet PShape pour toute la piste
@@ -74,10 +76,10 @@ class Track {
             /** Points de contrôle 
                 les modulos permettent de revenir au point de départ tout seul.
             */
-            PVector p0 = Points.get(i % n);
-            PVector p1 = Points.get((i + 1) % n);
-            PVector p2 = Points.get((i + 2) % n);
-            PVector p3 = Points.get((i + 3) % n);
+            PVector p0 = points.get(i % n);
+            PVector p1 = points.get((i + 1) % n);
+            PVector p2 = points.get((i + 2) % n);
+            PVector p3 = points.get((i + 3) % n);
 
             for (int s = 0; s < segments; s++) {
                 float t = s / (float)segments;
@@ -86,6 +88,7 @@ class Track {
                 float x = bezierPoint(p0.x, p1.x, p2.x, p3.x, t);
                 float y = bezierPoint(p0.y, p1.y, p2.y, p3.y, t);
                 float z = bezierPoint(p0.z, p1.z, p2.z, p3.z, t); 
+                trackPoints.add(new PVector(x, y, z)); // on stocke les points de la piste pour les autres classes
                 PVector pos = new PVector(x, y, z);
 
                 // Calcul du vecteur directeur pour orienter la largeur
@@ -118,6 +121,10 @@ class Track {
         translate(0, -5, 0);
         shape(trackShape);
         popMatrix();
+    }
+    
+    public ArrayList<PVector> getTrackPoints() {
+        return trackPoints;
     }
 }
 

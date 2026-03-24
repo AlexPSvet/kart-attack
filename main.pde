@@ -5,13 +5,16 @@ Track track;
 boolean forward, backward, left, right; // Movement direction variables
 boolean isNight; // mode nuit
 
+static final int FRAME_RATE = 60;
+
 void setup() {
     fullScreen(P3D);
+    frameRate(FRAME_RATE);
 
     // ArrayList<PVector> pts = buildCircularTrack(500, 30);
     ArrayList<PVector> pts = build3DTrack();
-    joueur = new Joueur();
     track = new Track(pts, 200);
+    joueur = new Joueur(track);
     env = new Environment();
 }
 
