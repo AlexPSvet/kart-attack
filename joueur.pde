@@ -13,6 +13,8 @@ class Joueur {
 
         PVector position;
         PVector rotation;
+        PVector targetRotation; // Target rotation for smooth interpolation
+        float rotationSmoothness = 0.1; // How fast rotation catches up (0.0-1.0)
         float speed;
 
         public Voiture(Track track) {
@@ -21,6 +23,7 @@ class Joueur {
             model.scale(30);
             position = points.get(0);
             rotation = new PVector(0, 0, 0);
+            targetRotation = new PVector(0, 0, 0);
             speed = 0;
         }
 
@@ -65,10 +68,27 @@ class Joueur {
             PVector addPos = PVector.mult(segmentDirection, abs(currentIndexSubSegment) / (float)subDivisionPoints);
             position = PVector.add(start, addPos);
             
-            rotation.y = -atan2(direction.z, direction.x) + PI/2;
+            // Calculate target rotation
+            targetRotation.y = -atan2(direction.z, direction.x) + PI/2;
             
             float distanceXZ = sqrt(direction.x * direction.x + direction.z * direction.z);
-            rotation.x = atan2(direction.y, distanceXZ);
+            targetRotation.x = atan2(direction.y, distanceXZ);
+            
+            targetRotation.z = 0;
+            
+            // Smoothly interpolate rotation towards target
+            // Handle angle wrapping for Y rotation (yaw)
+            float yawDiff = targetRotation.y - rotation.y;
+            // Normalize to [-PI, PI]
+            while (yawDiff > PI) yawDiff -= TWO_PI;
+            while (yawDiff < -PI) yawDiff += TWO_PI;
+            rotation.y += yawDiff * rotationSmoothness;
+            
+            // Smooth pitch rotation
+            float pitchDiff = targetRotation.x - rotation.x;
+            while (pitchDiff > PI) pitchDiff -= TWO_PI;
+            while (pitchDiff < -PI) pitchDiff += TWO_PI;
+            rotation.x += pitchDiff * rotationSmoothness;
             
             rotation.z = 0;
         }
