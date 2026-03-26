@@ -5,7 +5,7 @@ Track track;
 boolean forward, backward, left, right; // Movement direction variables
 boolean isNight; // mode nuit
 
-static final int FRAME_RATE = 60;
+static final int FRAME_RATE = 240;
 
 void setup() {
     fullScreen(P3D);
