@@ -1,5 +1,6 @@
 Joueur joueur;
 Environment env;
+Terrain terrain;
 Track track;
 
 boolean forward, backward, left, right; // Movement direction variables
@@ -13,13 +14,19 @@ void setup() {
 
     // ArrayList<PVector> pts = buildCircularTrack(500, 30);
     ArrayList<PVector> pts = build3DTrack();
-    track = new Track(pts, 200);
+    
+    // Create terrain first so track can follow it
+    terrain = new Terrain(10000, 10000, 50, 0.08, 150);
+    
+    // Create track with terrain reference
+    track = new Track(pts, 200, terrain);
     joueur = new Joueur(track);
     env = new Environment();
 }
 
 void draw() {
     background(255);
+    
     // on dessine l'environnement
     env.draw(joueur.getCam());
     // Joueur et caméra
@@ -27,6 +34,7 @@ void draw() {
     //env.drawMiniMap();
 
     track.draw();
+    terrain.draw();
 }
 
 void mouseWheel(MouseEvent event) {

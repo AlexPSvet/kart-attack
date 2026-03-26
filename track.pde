@@ -12,10 +12,13 @@ class Track {
 
     private int trackWidth;
     private int segments = 60;
+    private Terrain terrain; // Reference to terrain for height adjustment
+    private float heightOffset = -50; // Offset above terrain - negative Y is up
 
-    public Track(ArrayList<PVector> points, int width) {
+    public Track(ArrayList<PVector> points, int width, Terrain terrain) {
         this.points = points;
         trackWidth = width;
+        this.terrain = terrain;
         trackPoints = new ArrayList<PVector>();
         trackTexDay = buildTex(texWidth, texHeight, false);
         trackTexNight = buildTex(texWidth, texHeight, true);
@@ -100,7 +103,14 @@ class Track {
                 // Calcul de la position sur la courbe 
                 float x = bezierPoint(p0.x, p1.x, p2.x, p3.x, t);
                 float y = bezierPoint(p0.y, p1.y, p2.y, p3.y, t);
-                float z = bezierPoint(p0.z, p1.z, p2.z, p3.z, t); 
+                float z = bezierPoint(p0.z, p1.z, p2.z, p3.z, t);
+                
+                // Adjust Y based on terrain height
+                if (terrain != null) {
+                    float terrainHeight = terrain.getHeightAt(x, z);
+                    y = terrainHeight + heightOffset; // Place track above terrain
+                }
+                
                 trackPoints.add(new PVector(x, y, z)); // on stocke les points de la piste pour les autres classes
                 PVector pos = new PVector(x, y, z);
 

@@ -135,6 +135,7 @@ class Environment {
         textureMode(NORMAL);
         float size = 10000; // taille du sol physique
         
+        /*
         beginShape();
         texture(groundTex);
         if (isNight) {
@@ -147,6 +148,7 @@ class Environment {
         vertex(size, size, 0, 1, 1);
         vertex(-size, size, 0, 0, 1);
         endShape();
+        */
 
         popMatrix();
     }
@@ -162,4 +164,92 @@ class Environment {
 
         hint(ENABLE_DEPTH_TEST);
     }*/
+}
+
+class Terrain {
+    private int cols, rows;
+    private int scl = 20; // scale - distance between each vertex
+    private int w = 2000; // width of terrain
+    private int h = 2000; // height of terrain
+    private float[][] terrain;
+    private float noiseScale = 0.1;
+    private float amplitude = 100;
+    private PShape terrainShape;
+    
+    public Terrain() {
+        cols = w / scl;
+        rows = h / scl;
+        terrain = new float[cols][rows];
+        generateTerrain();
+        buildShape();
+    }
+    
+    public Terrain(int width, int height, int scale, float noiseScale, float amplitude) {
+        this.w = width;
+        this.h = height;
+        this.scl = scale;
+        this.noiseScale = noiseScale;
+        this.amplitude = amplitude;
+        cols = w / scl;
+        rows = h / scl;
+        terrain = new float[cols][rows];
+        generateTerrain();
+        buildShape();
+    }
+    
+    // Generate terrain heights using Perlin noise
+    private void generateTerrain() {
+        float yoff = 0;
+        for (int y = 0; y < rows; y++) {
+            float xoff = 0;
+            for (int x = 0; x < cols; x++) {
+                terrain[x][y] = map(noise(xoff, yoff), 0, 1, -amplitude, amplitude);
+                xoff += noiseScale;
+            }
+            yoff += noiseScale;
+        }
+    }
+    
+    // Build the PShape from terrain data
+    private void buildShape() {
+        terrainShape = createShape(GROUP);
+        
+        textureMode(NORMAL);
+        
+        for (int y = 0; y < rows - 1; y++) {
+            PShape strip = createShape();
+            strip.beginShape(TRIANGLE_STRIP);
+            strip.stroke(50); // dark gray stroke
+            strip.strokeWeight(1);
+            
+            strip.fill(139, 90, 43); // brown color for terrain
+            
+            for (int x = 0; x < cols; x++) {
+                float x1 = x * scl - w/2;
+                float z1 = y * scl - h/2;
+                float z2 = (y+1) * scl - h/2;
+                
+                strip.vertex(x1, terrain[x][y], z1);
+                strip.vertex(x1, terrain[x][y+1], z2);
+            }
+            strip.endShape();
+            terrainShape.addChild(strip);
+        }
+    }
+    
+    public float getHeightAt(float x, float z) {
+        // Convert world coordinates to grid coordinates
+        int col = int(map(x, -w/2, w/2, 0, cols-1));
+        int row = int(map(z, -h/2, h/2, 0, rows-1));
+        
+        // Bounds checking
+        if (col >= 0 && col < cols && row >= 0 && row < rows) {
+            return terrain[col][row];
+        }
+        return 0;
+    }
+    
+    public void draw() {
+        shape(terrainShape);
+    }
 }

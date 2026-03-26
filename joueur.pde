@@ -42,7 +42,8 @@ class Joueur {
 
         public void update() {
             int subDivisionPoints = 400;
-            currentIndexSubSegment += abs(speed) * 2;
+            float speedUpdate = speed * (60 / frameRate); // ajuster la vitesse en fonction du frame rate
+            currentIndexSubSegment += abs(speedUpdate) * 2;
             
             int nextIndexSegment = (speed > 0) ? 
                 (currentIndexSegment + 1) % points.size() : 
@@ -55,14 +56,17 @@ class Joueur {
 
             PVector start = points.get(currentIndexSegment);
             PVector end = points.get(nextIndexSegment);
-            PVector direction = PVector.sub(end, start);  // Vecteur tangent
-            PVector addPos = PVector.mult(direction, abs(currentIndexSubSegment) / (float)subDivisionPoints);
+            
+            PVector lookAheadPoint = points.get((currentIndexSegment + 1) % points.size());
+            PVector direction = PVector.sub(lookAheadPoint, start);
+            direction.normalize();
+            
+            PVector segmentDirection = PVector.sub(end, start);
+            PVector addPos = PVector.mult(segmentDirection, abs(currentIndexSubSegment) / (float)subDivisionPoints);
             position = PVector.add(start, addPos);
             
-            // Calculer l'angle horizontal (yaw)
             rotation.y = -atan2(direction.z, direction.x) + PI/2;
             
-            // Calculer l'angle de la pente (pitch)
             float distanceXZ = sqrt(direction.x * direction.x + direction.z * direction.z);
             rotation.x = atan2(direction.y, distanceXZ);
             
