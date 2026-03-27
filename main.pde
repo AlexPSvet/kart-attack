@@ -19,14 +19,13 @@ void setup() {
     terrain = new Terrain(10000, 10000, 50, 0.08, 150);
     
     // Create track with terrain reference
-    track = new Track(pts, 200, terrain);
+    track = new Track(pts, 250, terrain);
     joueur = new Joueur(track);
     //env = new Environment();
 }
 
 void draw() {
     background(255);
-    
     // on dessine l'environnement
     env.draw(joueur.getCam());
     // Joueur et caméra

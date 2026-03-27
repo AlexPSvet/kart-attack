@@ -223,15 +223,13 @@ class Terrain {
         for (int y = 0; y < rows - 1; y++) {
             PShape strip = createShape();
             strip.beginShape(TRIANGLE_STRIP);
-            strip.noStroke(); // dark gray stroke
+            strip.noStroke(); // no Stroke
             strip.texture(tex);
             if (isNight) {
                 strip.tint(25, 25, 112);
             } else {
                 strip.noTint();
             }
-            
-            strip.fill(139, 90, 43); // brown color for terrain
             
             for (int x = 0; x < cols; x++) {
                 float x1 = x * scl - w/2;

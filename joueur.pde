@@ -12,16 +12,22 @@ class Joueur {
         private int currentIndexSegment = 0;
 
         PVector position;
+        PVector displayPosition;
         PVector rotation;
         PVector targetRotation; // Target rotation for smooth interpolation
         float rotationSmoothness = 0.1; // How fast rotation catches up (0.0-1.0)
         float speed;
+        float maxOffset = track.getTrackWidth()/2 - 45;
+        float laneOffset = 0;        // position latérale actuelle
+        float targetLaneOffset = 0;  // cible
+        float laneSpeed = 0.1;
 
         public Voiture(Track track) {
             this.points = track.getTrackPoints();
             model = loadShape("ressources/Car.obj");
             model.scale(30);
             position = points.get(0);
+            displayPosition = position.copy();
             rotation = new PVector(0, 0, 0);
             targetRotation = new PVector(0, 0, 0);
             speed = 0;
@@ -32,12 +38,51 @@ class Joueur {
             car.control(forward, backward, left, right);
 
             pushMatrix();
-            translate(position.x, position.y, position.z);
+            translate(displayPosition.x, displayPosition.y, displayPosition.z);
             
             // Appliquer la rotation calculée pour suivre la route
             rotateY(rotation.y + PI);  // +PI pour orienter dans la bonne direction
             rotateX(rotation.x + PI);  // +PI pour mettre la voiture à plat
             rotateZ(rotation.z);
+
+            // Phares
+            if (isNight) {
+                // phares blanc / jaune
+                float r = 255, g = 250, b = 200;
+                
+                // Direction du faisceau (vers l'avant de la voiture)
+                // donc (0, 0, 1)
+                float dirX = 0, dirY = 0, dirZ = 1;
+                float angle = PI/4; // Ouverture du cône
+                float concentration = 2; // Concentration du faisceau
+
+                // Phare Gauche
+                spotLight(r, g, b, -20, 35, 60, dirX, dirY, dirZ, angle, concentration);
+                // Phare Droit
+                spotLight(r, g, b, 20, 35, 60, dirX, dirY, dirZ, angle, concentration);
+
+                // Rectangles pour simuler que les phares sont allumés
+                pushMatrix();
+                noStroke();
+                emissive(r, g, b); // auto illumination
+
+                // Phare gauche
+                pushMatrix();
+                translate(-20, 25, 65);
+                rectMode(CENTER);
+                rect(0, 0, 10, 5);
+                popMatrix();
+
+                // Phare droit
+                pushMatrix();
+                translate(20, 25, 65);
+                rect(0, 0, 10, 5);
+                popMatrix();
+
+                popMatrix();
+            } else {
+                emissive(0, 0, 0); // Désactiver l'auto-illumination le jour
+            }
             
             shape(model);
             popMatrix();
@@ -66,8 +111,28 @@ class Joueur {
             
             PVector segmentDirection = PVector.sub(end, start);
             PVector addPos = PVector.mult(segmentDirection, abs(currentIndexSubSegment) / (float)subDivisionPoints);
-            position = PVector.add(start, addPos);
-            
+            //position = PVector.add(start, addPos);
+
+            /* le code suivant permet de déplacer la voiture sans avoir un fantôme de la piste, on modifie un display plutôt que la position direct */
+            PVector centerPos = PVector.add(start, addPos);
+
+            // direction de la piste (plus stable que end-start)
+            PVector dir = PVector.sub(lookAheadPoint, start).normalize();
+
+            // vecteur perpendiculaire
+            PVector up = new PVector(0, 1, 0);
+            PVector right = dir.cross(up).normalize();
+
+            // smooth offset
+            laneOffset += (targetLaneOffset - laneOffset) * laneSpeed;
+
+            // position affichée UNIQUEMENT sinon ça décale la route
+            PVector lateral = PVector.mult(right, laneOffset);
+            displayPosition = PVector.add(centerPos, lateral);
+
+            // position logique (centre de la piste)
+            position = centerPos;
+
             // Calculate target rotation
             targetRotation.y = -atan2(direction.z, direction.x) + PI/2;
             
@@ -95,10 +160,15 @@ class Joueur {
 
         public void control(boolean f, boolean b, boolean l, boolean r) {
             if (f) speed += 2;
-            else if (b) speed -= 0.5;
+            if (l) targetLaneOffset -= 2;
+            if (r) targetLaneOffset += 2;
+
+            // pour rester sur la piste
+            targetLaneOffset = constrain(targetLaneOffset, -maxOffset, maxOffset);
+            if (b) speed -= 0.5;
             else speed *= 0.95; // friction
 
-            speed = constrain(speed, -20, 50); // limiter la vitesse
+            speed = constrain(speed, -20, 1000); // limiter la vitesse
         }
 
         public PVector getPosition() {

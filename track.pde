@@ -10,12 +10,12 @@ class Track {
     private int texHeight = 200;
     private int texWidth = 200;
 
-    private int trackWidth;
+    private float trackWidth;
     private int segments = 60;
     private Terrain terrain; // Reference to terrain for height adjustment
     private float heightOffset = -50; // Offset above terrain - negative Y is up
 
-    public Track(ArrayList<PVector> points, int width, Terrain terrain) {
+    public Track(ArrayList<PVector> points, float width, Terrain terrain) {
         this.points = points;
         trackWidth = width;
         this.terrain = terrain;
@@ -25,6 +25,8 @@ class Track {
         trackShapeDay = build_trackShape(trackTexDay);
         trackShapeNight = build_trackShape(trackTexNight);
     }
+
+    public float getTrackWidth() { return trackWidth; }
 
     public PImage buildTex(int w, int h, boolean isNight) {
         PImage tx = createImage(w, h, RGB);
@@ -56,7 +58,7 @@ class Track {
                 } else {
                     // Milieu (bitume gris)
                     if (isNight) {
-                        asphaltColor = 25;
+                        asphaltColor = 45;
                     }
                     tx.pixels[j * w + i] = color(asphaltColor); 
                 }
@@ -88,7 +90,7 @@ class Track {
         textureWrap(REPEAT); // repète le motif
         trackShape.textureMode(NORMAL); // 0 à 1 pour les textures
 
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < n; i+=3) {
             /** Points de contrôle 
                 les modulos permettent de revenir au point de départ tout seul.
             */
@@ -130,7 +132,12 @@ class Track {
                 // progresse avec i et t pour que la texture défile
                 float vTex = (i/3.0 + t) * trackTexWide; // trackTexWide pour étirer ou compresser la texture
 
+                PVector normalVect = dir.cross(perp).normalize();
+
+                // vecteur normal pour la lumière mais je n'ai pas l'impression que ça fonctionne 
+                trackShape.normal(normalVect.x, normalVect.y, normalVect.z);
                 trackShape.vertex(vLeft.x, vLeft.y, vLeft.z, 0, vTex);
+                trackShape.normal(normalVect.x, normalVect.y, normalVect.z);
                 trackShape.vertex(vRight.x, vRight.y, vRight.z, 1, vTex);
             }
         }
@@ -173,12 +180,38 @@ ArrayList<PVector> buildCircularTrack(float radius, int numPoints) {
 ArrayList<PVector> build3DTrack() {
     ArrayList<PVector> points = new ArrayList<PVector>();
     // PVector(x, altitude, z)
+    /*
     points.add(new PVector(0, -190, 0));
     points.add(new PVector(400, -150, 50));
     points.add(new PVector(800, 0, 300));
     points.add(new PVector(600, -100, 600));
     points.add(new PVector(200, -300, 800));
     points.add(new PVector(-200, -200, 400));
+    */
+
+    points.add(new PVector(0, -190, 0));
+    points.add(new PVector(200, -170, 50));
+    points.add(new PVector(400, -150, 100));
+    points.add(new PVector(600, -50, 200));
+    points.add(new PVector(800, 0, 300));
+
+    points.add(new PVector(900, -50, 450));
+    points.add(new PVector(800, -100, 600));
+    points.add(new PVector(700, -150, 700));
+    points.add(new PVector(600, -100, 800));
+
+    points.add(new PVector(400, -200, 900));
+    points.add(new PVector(200, -300, 800));
+    points.add(new PVector(0, -250, 700));
+
+    points.add(new PVector(-200, -200, 600));
+    points.add(new PVector(-400, -150, 500));
+    points.add(new PVector(-500, -100, 400));
+
+    points.add(new PVector(-400, -150, 250));
+    points.add(new PVector(-300, -200, 150));
+    points.add(new PVector(-200, -220, 50));
+
     for (PVector p : points) {
         p.mult(5);
     }
