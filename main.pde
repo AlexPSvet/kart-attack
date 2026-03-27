@@ -14,14 +14,14 @@ void setup() {
 
     // ArrayList<PVector> pts = buildCircularTrack(500, 30);
     ArrayList<PVector> pts = build3DTrack();
-    
+    env = new Environment();
     // Create terrain first so track can follow it
     terrain = new Terrain(10000, 10000, 50, 0.08, 150);
     
     // Create track with terrain reference
     track = new Track(pts, 200, terrain);
     joueur = new Joueur(track);
-    env = new Environment();
+    //env = new Environment();
 }
 
 void draw() {

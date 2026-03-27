@@ -88,7 +88,7 @@ class Track {
         textureWrap(REPEAT); // repète le motif
         trackShape.textureMode(NORMAL); // 0 à 1 pour les textures
 
-        for (int i = 0; i < n; i+=3) {
+        for (int i = 0; i < n; i++) {
             /** Points de contrôle 
                 les modulos permettent de revenir au point de départ tout seul.
             */

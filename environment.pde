@@ -1,10 +1,11 @@
+PImage groundTex;
+
 class Environment {
 
     private PImage envTexture;
     private PImage envTexNight;
     private PShape envDay;
     private PShape envNight;
-    private PImage groundTex;
     private float length = 4000;
 
     public Environment() {
@@ -175,13 +176,15 @@ class Terrain {
     private float noiseScale = 0.1;
     private float amplitude = 100;
     private PShape terrainShape;
+    private PShape terrainShapeNight;
     
     public Terrain() {
         cols = w / scl;
         rows = h / scl;
         terrain = new float[cols][rows];
         generateTerrain();
-        buildShape();
+        terrainShape = buildShape(groundTex, false);
+        terrainShapeNight = buildShape(groundTex, true);
     }
     
     public Terrain(int width, int height, int scale, float noiseScale, float amplitude) {
@@ -194,7 +197,8 @@ class Terrain {
         rows = h / scl;
         terrain = new float[cols][rows];
         generateTerrain();
-        buildShape();
+        terrainShape = buildShape(groundTex, false);
+        terrainShapeNight = buildShape(groundTex, true);
     }
     
     // Generate terrain heights using Perlin noise
@@ -211,16 +215,21 @@ class Terrain {
     }
     
     // Build the PShape from terrain data
-    private void buildShape() {
-        terrainShape = createShape(GROUP);
+    private PShape buildShape(PImage tex, boolean isNight) {
+        PShape terr = createShape(GROUP);
         
         textureMode(NORMAL);
         
         for (int y = 0; y < rows - 1; y++) {
             PShape strip = createShape();
             strip.beginShape(TRIANGLE_STRIP);
-            strip.stroke(50); // dark gray stroke
-            strip.strokeWeight(1);
+            strip.noStroke(); // dark gray stroke
+            strip.texture(tex);
+            if (isNight) {
+                strip.tint(25, 25, 112);
+            } else {
+                strip.noTint();
+            }
             
             strip.fill(139, 90, 43); // brown color for terrain
             
@@ -233,8 +242,9 @@ class Terrain {
                 strip.vertex(x1, terrain[x][y+1], z2);
             }
             strip.endShape();
-            terrainShape.addChild(strip);
+            terr.addChild(strip);
         }
+        return terr;
     }
     
     public float getHeightAt(float x, float z) {
@@ -250,6 +260,10 @@ class Terrain {
     }
     
     public void draw() {
-        shape(terrainShape);
+        if (isNight) {
+            shape(terrainShapeNight);
+        } else {
+            shape(terrainShape);
+        }
     }
 }
