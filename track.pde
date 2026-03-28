@@ -11,7 +11,7 @@ class Track {
     private int texWidth = 200;
 
     private float trackWidth;
-    private int segments = 60;
+    private int segments = 300;
     private Terrain terrain; // Reference to terrain for height adjustment
     private float heightOffset = -50; // Offset above terrain - negative Y is up
 
@@ -76,73 +76,73 @@ class Track {
               et avec un dessin je trouve que TRIANGLE_STRIP ne nécessite que n+2 points alors que TRIANGLES en a besoin de 3n
             - QUADS c'est deux triangles en réalité, donc même si c'est que quatre points à donner, le découpage
               interne (très probablement arbitraire) fait par la machine peut être étrange en 3D.
-    */
+    * version de build_trackShape() permettant d'éviter un effet d'escalier */
     public PShape build_trackShape(PImage tex) {
         int n = points.size();
-        // pour gérer la hauteur.
         PVector vec_sky = new PVector(0, 1, 0);
-        // On crée un seul objet PShape pour toute la piste
+
         PShape trackShape = createShape();
         trackShape.beginShape(TRIANGLE_STRIP);
         trackShape.noStroke();
-
         trackShape.texture(tex);
-        textureWrap(REPEAT); // repète le motif
-        trackShape.textureMode(NORMAL); // 0 à 1 pour les textures
+        textureWrap(REPEAT);
+        trackShape.textureMode(NORMAL);
 
-        for (int i = 0; i < n; i+=3) {
-            /** Points de contrôle 
-                les modulos permettent de revenir au point de départ tout seul.
-            */
-            PVector p0 = points.get(i % n);
-            PVector p1 = points.get((i + 1) % n);
-            PVector p2 = points.get((i + 2) % n);
-            PVector p3 = points.get((i + 3) % n);
+        int subDivisions = 3;          // sous-divisions pour lisser encore plus
+
+        for (int i = 0; i < n; i++) {
+            PVector p0 = points.get((n+i-1) % n);
+            PVector p1 = points.get((i) % n);
+            PVector p2 = points.get((i + 1) % n);
+            PVector p3 = points.get((i + 2) % n);
 
             for (int s = 0; s < segments; s++) {
                 float t = s / (float)segments;
-                
-                // Calcul de la position sur la courbe 
-                float x = bezierPoint(p0.x, p1.x, p2.x, p3.x, t);
-                float y = bezierPoint(p0.y, p1.y, p2.y, p3.y, t);
-                float z = bezierPoint(p0.z, p1.z, p2.z, p3.z, t);
-                
-                // Adjust Y based on terrain height
-                if (terrain != null) {
-                    float terrainHeight = terrain.getHeightAt(x, z);
-                    y = terrainHeight + heightOffset; // Place track above terrain
+
+                // sous-divisions
+                for (int ss = 0; ss < subDivisions; ss++) {
+                    float tt = t + ss / (float)(segments * subDivisions);
+                    float x = curvePoint(p0.x, p1.x, p2.x, p3.x, tt);
+                    float y = curvePoint(p0.y, p1.y, p2.y, p3.y, tt);
+                    float z = curvePoint(p0.z, p1.z, p2.z, p3.z, tt);
+
+                    // Ajuster la hauteur par rapport au terrain
+                    if (terrain != null) {
+                        float terrainHeight = terrain.getHeightAt(x, z);
+                        float targetY = terrainHeight + heightOffset;
+                        // Lissage avec le point précédent pour éviter l'effet escalier
+                        if (!trackPoints.isEmpty()) {
+                            y = lerp(trackPoints.get(trackPoints.size() - 1).y, targetY, 0.5f);
+                        } else {
+                            y = targetY;
+                        }
+                    }
+
+                    PVector pos = new PVector(x, y, z);
+                    trackPoints.add(pos);
+
+                    // Vecteur directeur
+                    float dirx = curveTangent(p0.x, p1.x, p2.x, p3.x, tt);
+                    float diry = curveTangent(p0.y, p1.y, p2.y, p3.y, tt);
+                    float dirz = curveTangent(p0.z, p1.z, p2.z, p3.z, tt);
+                    PVector dir = new PVector(dirx, diry, dirz).normalize();
+
+                    // vecteur perpendiculaire pour la largeur
+                    PVector perp = dir.cross(vec_sky).normalize().mult(trackWidth / 2.0f);
+
+                    PVector vLeft = PVector.add(pos, perp);
+                    PVector vRight = PVector.sub(pos, perp);
+
+                    float vTex = (i + tt) * trackTexWide;
+
+                    PVector normalVect = perp.cross(dir).normalize();
+                    trackShape.normal(normalVect.x, normalVect.y, normalVect.z);
+                    trackShape.vertex(vLeft.x, vLeft.y, vLeft.z, 0, vTex);
+                    trackShape.vertex(vRight.x, vRight.y, vRight.z, 1, vTex);
                 }
-                
-                trackPoints.add(new PVector(x, y, z)); // on stocke les points de la piste pour les autres classes
-                PVector pos = new PVector(x, y, z);
-
-                // Calcul du vecteur directeur pour orienter la largeur
-                float dirx = bezierTangent(p0.x, p1.x, p2.x, p3.x, t);
-                float diry = bezierTangent(p0.y, p1.y, p2.y, p3.y, t);
-                float dirz = bezierTangent(p0.z, p1.z, p2.z, p3.z, t);
-                PVector dir = new PVector(dirx, diry, dirz).normalize();
-                
-                // Vecteur perpendiculaire pour les côtés de la route qu'on obtient avec un produit vectoriel 
-                PVector perp = dir.cross(vec_sky).normalize().mult(trackWidth / 2.0);
-
-                // Calcul des positions des bords par rapport au centre
-                PVector vLeft = PVector.add(pos, perp);
-                PVector vRight = PVector.sub(pos, perp);
-
-                // progresse avec i et t pour que la texture défile
-                float vTex = (i/3.0 + t) * trackTexWide; // trackTexWide pour étirer ou compresser la texture
-
-                PVector normalVect = dir.cross(perp).normalize();
-
-                // vecteur normal pour la lumière mais je n'ai pas l'impression que ça fonctionne 
-                trackShape.normal(normalVect.x, normalVect.y, normalVect.z);
-                trackShape.vertex(vLeft.x, vLeft.y, vLeft.z, 0, vTex);
-                trackShape.normal(normalVect.x, normalVect.y, normalVect.z);
-                trackShape.vertex(vRight.x, vRight.y, vRight.z, 1, vTex);
             }
         }
 
-        // On ferme la boucle proprement pour rejoindre le premier point
         trackShape.endShape();
         return trackShape;
     }
@@ -188,7 +188,7 @@ ArrayList<PVector> build3DTrack() {
     points.add(new PVector(200, -300, 800));
     points.add(new PVector(-200, -200, 400));
     */
-
+    /*
     points.add(new PVector(0, -190, 0));
     points.add(new PVector(200, -170, 50));
     points.add(new PVector(400, -150, 100));
@@ -211,6 +211,36 @@ ArrayList<PVector> build3DTrack() {
     points.add(new PVector(-400, -150, 250));
     points.add(new PVector(-300, -200, 150));
     points.add(new PVector(-200, -220, 50));
+*/
+    // Nurburging
+    points.add(new PVector(0, -150, 0));       
+    points.add(new PVector(100, -140, 50));    
+    points.add(new PVector(250, -160, 150));   
+
+    points.add(new PVector(500, -200, 250));   
+    points.add(new PVector(700, -220, 450));  
+    points.add(new PVector(850, -180, 600));  
+
+    points.add(new PVector(800, -100, 800));
+    points.add(new PVector(700, -50, 1000));
+    points.add(new PVector(550, -20, 1200));
+    points.add(new PVector(400, 50, 1400));
+    points.add(new PVector(200, 80, 1500));
+
+    points.add(new PVector(0, 30, 1600));
+    points.add(new PVector(-200, -100, 1550));
+    points.add(new PVector(-400, -250, 1400));
+
+    points.add(new PVector(-550, -350, 1200));
+    points.add(new PVector(-600, -380, 1000));
+    points.add(new PVector(-500, -450, 850));
+
+    points.add(new PVector(-300, -350, 700));
+    points.add(new PVector(-150, -300, 600));
+    points.add(new PVector(-50, -250, 450));
+
+    points.add(new PVector(-100, -200, 200));
+    points.add(new PVector(-75, -175, 100));
 
     for (PVector p : points) {
         p.mult(5);

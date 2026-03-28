@@ -153,18 +153,6 @@ class Environment {
 
         popMatrix();
     }
-    /*
-    public void drawMiniMap() {
-        hint(DISABLE_DEPTH_TEST);
-        camera();
-        float mini=10;
-        
-        // joueur sur la mini-map
-        fill(0,255,0);
-        ellipse(posX*mini+mini/2,posY*mini+mini/2,mini,mini);
-
-        hint(ENABLE_DEPTH_TEST);
-    }*/
 }
 
 class Terrain {
@@ -245,7 +233,7 @@ class Terrain {
         return terr;
     }
     
-    public float getHeightAt(float x, float z) {
+    public float getHeightAt2(float x, float z) {
         // Convert world coordinates to grid coordinates
         int col = int(map(x, -w/2, w/2, 0, cols-1));
         int row = int(map(z, -h/2, h/2, 0, rows-1));
@@ -255,6 +243,32 @@ class Terrain {
             return terrain[col][row];
         }
         return 0;
+    }
+
+    public float getHeightAt(float x, float z) {
+        float fx = map(x, -w/2, w/2, 0, cols-1);
+        float fz = map(z, -h/2, h/2, 0, rows-1);
+
+        fx = constrain(fx, 0, cols - 1);
+        fz = constrain(fz, 0, rows - 1);
+
+        int x0 = floor(fx);
+        int x1 = min(x0 + 1, cols - 1);
+        int z0 = floor(fz);
+        int z1 = min(z0 + 1, rows - 1);
+
+        float tx = fx - x0;
+        float tz = fz - z0;
+
+        float h00 = terrain[x0][z0];
+        float h10 = terrain[x1][z0];
+        float h01 = terrain[x0][z1];
+        float h11 = terrain[x1][z1];
+
+        float h0 = lerp(h00, h10, tx);
+        float h1 = lerp(h01, h11, tx);
+
+        return lerp(h0, h1, tz);
     }
     
     public void draw() {

@@ -2,21 +2,24 @@ Joueur joueur;
 Environment env;
 Terrain terrain;
 Track track;
+MiniMap miniMap;
+ArrayList<PVector> pts;
 
-boolean forward, backward, left, right; // Movement direction variables
+boolean forward, backward, left, right, shift; // Movement direction variables
 boolean isNight; // mode nuit
 
 static final int FRAME_RATE = 240;
 
 void setup() {
-    fullScreen(P3D);
+    size(1200, 800,P3D);
     frameRate(FRAME_RATE);
 
-    // ArrayList<PVector> pts = buildCircularTrack(500, 30);
-    ArrayList<PVector> pts = build3DTrack();
+    // pts = buildCircularTrack(500, 30);
+    pts = build3DTrack();
     env = new Environment();
     // Create terrain first so track can follow it
-    terrain = new Terrain(10000, 10000, 50, 0.08, 150);
+    terrain = new Terrain(20000, 20000, 50, 0.08, 150);
+    miniMap = new MiniMap(terrain, 200, 10);
     
     // Create track with terrain reference
     track = new Track(pts, 250, terrain);
@@ -26,14 +29,24 @@ void setup() {
 
 void draw() {
     background(255);
+    
     // on dessine l'environnement
     env.draw(joueur.getCam());
     // Joueur et caméra
     joueur.draw();
-    //env.drawMiniMap();
 
+    // route et terrain
     track.draw();
     terrain.draw();
+
+    // mini-map
+    hint(DISABLE_DEPTH_TEST); // désactive le depth test
+    pushMatrix();
+    camera();
+    miniMap.setPlayer(joueur.car.getPosition(), joueur.car.rotation.y);
+    miniMap.draw(track.getTrackPoints(), track.getTrackWidth());
+    popMatrix();
+    hint(ENABLE_DEPTH_TEST);
 }
 
 void mouseWheel(MouseEvent event) {
@@ -46,6 +59,7 @@ void keyPressed() {
     if (key == 's') backward = true; // reculer
     if (key == 'a' || key == 'q') left = true; // tourner gauche
     if (key == 'd') right = true; // tourner droite
+    if (key == 'e') shift = true;
     if (key == 'n') isNight = !isNight;
 }
 
@@ -54,4 +68,5 @@ void keyReleased() {
     if (key == 's') backward = false;
     if (key == 'a' || key == 'q') left = false;
     if (key == 'd') right = false;
+    if (key == 'e') shift = false;
 }

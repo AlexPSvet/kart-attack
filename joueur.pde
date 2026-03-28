@@ -22,6 +22,10 @@ class Joueur {
         float targetLaneOffset = 0;  // cible
         float laneSpeed = 0.1;
 
+        float driftVisualAngle = 0; // L'angle de décalage visuel pendant le drift
+        float driftMaxAngle = PI/5; // L'angle max du dérapage
+        float steering = 5;
+
         public Voiture(Track track) {
             this.points = track.getTrackPoints();
             model = loadShape("ressources/Car.obj");
@@ -35,7 +39,7 @@ class Joueur {
 
         public void draw() {
             update();
-            car.control(forward, backward, left, right);
+            car.control(forward, backward, left, right, shift);
 
             pushMatrix();
             translate(displayPosition.x, displayPosition.y, displayPosition.z);
@@ -48,18 +52,19 @@ class Joueur {
             // Phares
             if (isNight) {
                 // phares blanc / jaune
+                ambientLight(20, 20, 40);
                 float r = 255, g = 250, b = 200;
                 
                 // Direction du faisceau (vers l'avant de la voiture)
                 // donc (0, 0, 1)
-                float dirX = 0, dirY = 0, dirZ = 1;
+                float dirX = 0, dirY = -0.2, dirZ = 1;
                 float angle = PI/4; // Ouverture du cône
-                float concentration = 2; // Concentration du faisceau
+                float concentration = 10; // Concentration du faisceau
 
                 // Phare Gauche
-                spotLight(r, g, b, -20, 35, 60, dirX, dirY, dirZ, angle, concentration);
+                spotLight(r, g, b, -20, 35, 65, dirX, dirY, dirZ, angle, concentration);
                 // Phare Droit
-                spotLight(r, g, b, 20, 35, 60, dirX, dirY, dirZ, angle, concentration);
+                spotLight(r, g, b, 20, 35, 65, dirX, dirY, dirZ, angle, concentration);
 
                 // Rectangles pour simuler que les phares sont allumés
                 pushMatrix();
@@ -83,13 +88,98 @@ class Joueur {
             } else {
                 emissive(0, 0, 0); // Désactiver l'auto-illumination le jour
             }
-            
+            specular(255);
+            shininess(20);
             shape(model);
             popMatrix();
         }
 
         public void update() {
-            int subDivisionPoints = 400;
+            // Calcul de la vitesse réelle ajustée au framerate
+            float frameAdjust = 60.0 / Math.max(1, frameRate);
+            float movementThisFrame = speed * frameAdjust;
+
+            // Récupération des points du segment actuel
+            PVector start = points.get(currentIndexSegment);
+            int nextIndex = (currentIndexSegment + 1) % points.size();
+            PVector end = points.get(nextIndex);
+
+            // Calcul de la distance réelle du segment
+            float segmentLength = PVector.dist(start, end);
+
+            // Progression sur le segment
+            currentIndexSubSegment += movementThisFrame;
+
+            // Gestion du passage au segment suivant
+            // Si la vitesse est très élevée, on peut sauter plusieurs segments en une frame
+            while (currentIndexSubSegment >= segmentLength && segmentLength > 0) {
+                currentIndexSubSegment -= segmentLength;
+                currentIndexSegment = (currentIndexSegment + 1) % points.size();
+                
+                // Mise à jour des points pour le nouveau segment
+                start = points.get(currentIndexSegment);
+                nextIndex = (currentIndexSegment + 1) % points.size();
+                end = points.get(nextIndex);
+                segmentLength = PVector.dist(start, end);
+            }
+            
+            // Gestion de la marche arrière
+            while (currentIndexSubSegment < 0) {
+                currentIndexSegment = (currentIndexSegment - 1 + points.size()) % points.size();
+                start = points.get(currentIndexSegment);
+                nextIndex = (currentIndexSegment + 1) % points.size();
+                end = points.get(nextIndex);
+                segmentLength = PVector.dist(start, end);
+                currentIndexSubSegment += segmentLength;
+            }
+
+            // 6. Calcul de la position interpolée (LERP)
+            float t = currentIndexSubSegment / max(0.001, segmentLength);
+            PVector centerPos = PVector.lerp(start, end, t);
+
+            // 7. Calcul de la direction et du vecteur "Right" pour l'offset latéral
+            // On regarde un peu plus loin pour anticiper le virage (Look-ahead)
+            int lookAheadIndex = (currentIndexSegment + 1) % points.size();
+            PVector nextPoint = points.get(lookAheadIndex);
+            PVector dir = PVector.sub(nextPoint, start).normalize();
+            
+            PVector up = new PVector(0, 1, 0);
+            PVector rightVec = dir.cross(up).normalize();
+
+            // Smooth offset latéral (mouvement gauche/droite)
+            laneOffset = lerp(laneOffset, targetLaneOffset, laneSpeed);
+            
+            // Position finale affichée
+            displayPosition = PVector.add(centerPos, PVector.mult(rightVec, laneOffset));
+            position = centerPos; // Position logique pour la caméra
+
+            // Calcul des rotations (Smooth Look-at)
+            // Yaw (Y) : Direction vers laquelle pointe le segment
+            float baseYaw = atan2(dir.x, dir.z);
+            targetRotation.y = baseYaw + driftVisualAngle; 
+            
+            // Pitch (X) : Inclinaison selon la pente
+            float distanceXZ = sqrt(dir.x * dir.x + dir.z * dir.z);
+            targetRotation.x = atan2(dir.y, distanceXZ);
+
+            // Interpolation des angles pour éviter les secousses
+            float yawDiff = targetRotation.y - rotation.y;
+            while (yawDiff > PI) yawDiff -= TWO_PI;
+            while (yawDiff < -PI) yawDiff += TWO_PI;
+            rotation.y += yawDiff * rotationSmoothness;
+
+            float pitchDiff = targetRotation.x - rotation.x;
+            while (pitchDiff > PI) pitchDiff -= TWO_PI;
+            while (pitchDiff < -PI) pitchDiff += TWO_PI;
+            rotation.x += pitchDiff * rotationSmoothness;
+
+            float targetRoll = -driftVisualAngle * 0.5;
+
+            rotation.z = lerp(rotation.z, targetRoll, 0.1);
+        }
+
+        public void update_old() {
+            int subDivisionPoints = 2000 /* 400 */;
             float speedUpdate = speed * (60 / frameRate); // ajuster la vitesse en fonction du frame rate
             currentIndexSubSegment += abs(speedUpdate) * 2;
             
@@ -134,7 +224,7 @@ class Joueur {
             position = centerPos;
 
             // Calculate target rotation
-            targetRotation.y = -atan2(direction.z, direction.x) + PI/2;
+            targetRotation.y = -atan2(direction.z, direction.x) + PI/2; // en vrai c'est atan2(direction.x, direction.z) bro
             
             float distanceXZ = sqrt(direction.x * direction.x + direction.z * direction.z);
             targetRotation.x = atan2(direction.y, distanceXZ);
@@ -158,17 +248,28 @@ class Joueur {
             rotation.z = 0;
         }
 
-        public void control(boolean f, boolean b, boolean l, boolean r) {
-            if (f) speed += 2;
-            if (l) targetLaneOffset -= 2;
-            if (r) targetLaneOffset += 2;
+        public void control(boolean f, boolean b, boolean l, boolean r, boolean shift) {
+            if (f) speed += 3;
+            if (l) targetLaneOffset -= steering;
+            if (r) targetLaneOffset += steering;
+
+            if (shift && l) {
+                // Si on tourne à gauche, le nez pointe vers la gauche
+                driftVisualAngle = lerp(driftVisualAngle, -driftMaxAngle, 0.1);
+            } else if (shift && r) {
+                // si on tourne à droite, le nez pointe vers la droite
+                driftVisualAngle = lerp(driftVisualAngle, driftMaxAngle, 0.1);
+            }
+            else {
+                driftVisualAngle = lerp(driftVisualAngle, 0, 0.1);
+            }
 
             // pour rester sur la piste
             targetLaneOffset = constrain(targetLaneOffset, -maxOffset, maxOffset);
             if (b) speed -= 0.5;
             else speed *= 0.95; // friction
 
-            speed = constrain(speed, -20, 1000); // limiter la vitesse
+            speed = constrain(speed, -5, 20); // limiter la vitesse
         }
 
         public PVector getPosition() {
