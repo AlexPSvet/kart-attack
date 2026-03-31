@@ -30,12 +30,17 @@ void setup() {
     joueur = new Joueur(track, false);
     bot = new Joueur(track, true);
 
-    menu = new Menu(new PVector(0, 0, 0), new PVector(0, 0, 0));
+    menu = new Menu(new PVector(100, 0, 100), new PVector(0, 0, 0));
     //env = new Environment();
 }
 
 void draw() {
     background(255);
+
+    if (showMenu) {
+        menu.draw();
+        return;
+    }
 
     // on dessine l'environnement
     env.draw(joueur.getCam());
@@ -56,13 +61,17 @@ void draw() {
     miniMap.draw(track.getTrackPoints(), track.getTrackWidth());
     popMatrix();
     hint(ENABLE_DEPTH_TEST);
-
-    // menu.drawMainMenu();
 }
 
 void mouseWheel(MouseEvent event) {
     float e = event.getCount();
     joueur.zoom(e);
+}
+
+void mousePressed() {
+    if (showMenu) {
+        menu.handleMouseClick();
+    }
 }
 
 void keyPressed() {

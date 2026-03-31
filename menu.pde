@@ -2,6 +2,7 @@ class Menu {
     private final PVector camPos;
     private final PVector focusPos;
 
+    private PShape carShape;
     private PShape menuContainer;
     private PShape button2D;
     private PShape button3D;
@@ -9,10 +10,12 @@ class Menu {
     public Menu(PVector camPos, PVector focusPos) {
         this.camPos = camPos;
         this.focusPos = focusPos;
+        carShape = loadShape("ressources/Car.obj");
+        // carShape.scale(21);
         setupMenu();
     }
 
-    public void setupMenu() {
+    private void setupMenu() {
         menuContainer = createShape(GROUP);
 
         // Bouton 2D
@@ -30,7 +33,12 @@ class Menu {
         menuContainer.addChild(button3D);
     }
 
-    public void drawMainMenu() {
+    public void draw() {
+        drawMainMenu();
+        drawCar();
+    }
+
+    private void drawMainMenu() {
         camera(
             camPos.x, camPos.y, camPos.z,
             focusPos.x, focusPos.y, focusPos.z,
@@ -49,15 +57,32 @@ class Menu {
         fill(20, 20, 30, 200);
         noStroke();
         rectMode(CENTER);
-        rect(0, 0, 400, 300, 10); // boîte derrière le menu
+        rect(0, 0, 600, 400, 10); // boîte derrière le menu
 
         // Dessiner les boutons
+        if (isMouseOverButton(button2D)) {
+            button2D.setFill(color(229, 82, 18));
+            if (mousePressed) {
+                showMenu = false; // Lancer le jeu en 2D
+            }
+        } else {
+            button2D.setFill(color(179, 62, 11));
+        }
+        if (isMouseOverButton(button3D)) {
+            button3D.setFill(color(232, 145, 58));
+            if (mousePressed) {
+                showMenu = false; // Lancer le jeu en 3D
+            }
+        } else {
+            button3D.setFill(color(194, 115, 37));
+        }
+
         shape(menuContainer);
 
         // Texte du titre
         textAlign(CENTER, CENTER);
         textSize(64);
-        fill(255, 100, 100);
+        fill(255);
         text("KART ATTACK", 0, -120);
 
         // Texte des boutons
@@ -68,5 +93,29 @@ class Menu {
 
         popMatrix();
         hint(ENABLE_DEPTH_TEST);
+    }
+
+    private void drawCar() {
+        pushMatrix();
+        translate(focusPos.x + 25, focusPos.y + 80, focusPos.z - 100);
+        rotateZ(PI);
+        rotateY(frameCount * 0.01f);
+        shape(carShape);
+        popMatrix();
+    }
+
+    public void handleMouseClick() {
+        if (isMouseOverButton(button2D)) {
+            showMenu = false; // Lancer le jeu en 2D
+        } else if (isMouseOverButton(button3D)) {
+            showMenu = false; // Lancer le jeu en 3D
+        }
+    }
+
+    private boolean isMouseOverButton(PShape button) {
+        float x = mouseX - width/2;
+        float y = mouseY - height/2;
+        return (x > button.getVertex(0).x && x < button.getVertex(1).x &&
+                y > button.getVertex(0).y && y < button.getVertex(2).y);
     }
 }
