@@ -3,11 +3,14 @@ Joueur bot;
 Environment env;
 Terrain terrain;
 Track track;
+Menu menu;
 MiniMap miniMap;
 ArrayList<PVector> pts;
 
 boolean forward, backward, left, right, shift; // Movement direction variables
 boolean isNight; // mode nuit
+
+boolean showMenu = true; // Affiche le menu au lancement
 
 static final int FRAME_RATE = 240;
 
@@ -26,12 +29,14 @@ void setup() {
     track = new Track(pts, 250, terrain);
     joueur = new Joueur(track, false);
     bot = new Joueur(track, true);
+
+    menu = new Menu(new PVector(0, 0, 0), new PVector(0, 0, 0));
     //env = new Environment();
 }
 
 void draw() {
     background(255);
-    
+
     // on dessine l'environnement
     env.draw(joueur.getCam());
     // Joueur et caméra
@@ -51,6 +56,8 @@ void draw() {
     miniMap.draw(track.getTrackPoints(), track.getTrackWidth());
     popMatrix();
     hint(ENABLE_DEPTH_TEST);
+
+    // menu.drawMainMenu();
 }
 
 void mouseWheel(MouseEvent event) {

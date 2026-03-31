@@ -3,7 +3,6 @@ class Menu {
     private final PVector focusPos;
 
     private PShape menuContainer;
-    private PShape title;
     private PShape button2D;
     private PShape button3D;
 
@@ -16,23 +15,17 @@ class Menu {
     public void setupMenu() {
         menuContainer = createShape(GROUP);
 
-        title = createShape();
-        title.beginShape();
-        title.fill(255, 100, 100); // rouge
-        title.textAlign(CENTER);
-        title.textSize(64);
-        title.endShape();
-
-        button2D = createShape(RECT, width/2 - 150, height/2 - 40, 300, 60);
+        // Bouton 2D
+        button2D = createShape(RECT, -150, -40, 300, 60);
         button2D.setFill(color(50, 150, 255));
         button2D.setStroke(false);
 
-        button3D = createShape(RECT, width/2 - 150, height/2 + 50, 300, 60);
+        // Bouton 3D
+        button3D = createShape(RECT, -150, 50, 300, 60);
         button3D.setFill(color(50, 255, 150));
         button3D.setStroke(false);
 
-        // Ajouter les éléments au conteneur
-        menuContainer.addChild(title);
+        // Ajouter les boutons au conteneur
         menuContainer.addChild(button2D);
         menuContainer.addChild(button3D);
     }
@@ -44,45 +37,34 @@ class Menu {
             0, 1, 0
         );
 
+        // Dessin du menu en 2D sur l'écran
         hint(DISABLE_DEPTH_TEST);
         pushMatrix();
+        camera();
 
-        // resetMatrix();
-        background(20, 20, 30);
+        // Passer en coordonnées écran
+        translate(width/2, height/2); // centre de l’écran
 
-        // Bouton 2D
-        if (mouseX > width/2 - 150 && mouseX < width/2 + 150 &&
-            mouseY > height/2 - 40 && mouseY < height/2 + 20) {
-            button2D.setFill(color(80, 180, 255));
-        } else {
-            button2D.setFill(color(50, 150, 255));
-        }
+        // Fond semi-transparent
+        fill(20, 20, 30, 200);
+        noStroke();
+        rectMode(CENTER);
+        rect(0, 0, 400, 300, 10); // boîte derrière le menu
 
-        // Bouton 3D
-        if (mouseX > width/2 - 150 && mouseX < width/2 + 150 &&
-            mouseY > height/2 + 50 && mouseY < height/2 + 110) {
-            button3D.setFill(color(80, 255, 180));
-        } else {
-            button3D.setFill(color(50, 255, 150));
-        }
-
+        // Dessiner les boutons
         shape(menuContainer);
 
-        // Titre du jeu
+        // Texte du titre
         textAlign(CENTER, CENTER);
         textSize(64);
-
-        fill(0);
-        text("KART ATTACK", width/2 + 4, height/4 + 4); // ombre
         fill(255, 100, 100);
-        text("KART ATTACK", width/2, height/4);
+        text("KART ATTACK", 0, -120);
 
-        // Texte buttons
+        // Texte des boutons
         textSize(24);
         fill(255);
-
-        text("Jouer en 2D", width/2, height/2 - 10);
-        text("Jouer en 3D", width/2, height/2 + 80);
+        text("Jouer en 2D", 0, -10);
+        text("Jouer en 3D", 0, 80);
 
         popMatrix();
         hint(ENABLE_DEPTH_TEST);

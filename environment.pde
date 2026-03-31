@@ -211,8 +211,8 @@ class Terrain {
         for (int y = 0; y < rows - 1; y++) {
             PShape strip = createShape();
             strip.beginShape(TRIANGLE_STRIP);
-            strip.noStroke(); // no Stroke
             strip.texture(tex);
+            strip.noStroke(); // no Stroke
             if (isNight) {
                 strip.tint(25, 25, 112);
             } else {
@@ -224,8 +224,12 @@ class Terrain {
                 float z1 = y * scl - h/2;
                 float z2 = (y+1) * scl - h/2;
                 
-                strip.vertex(x1, terrain[x][y], z1);
-                strip.vertex(x1, terrain[x][y+1], z2);
+                float u = map(x, 0, cols - 1, 0, 1);
+                float v1 = map(y, 0, rows - 1, 0, 1);
+                float v2 = map(y + 1, 0, rows - 1, 0, 1);
+                
+                strip.vertex(x1, terrain[x][y], z1, u, v1);
+                strip.vertex(x1, terrain[x][y+1], z2, u, v2);
             }
             strip.endShape();
             terr.addChild(strip);
