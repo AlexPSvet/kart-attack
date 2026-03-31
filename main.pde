@@ -46,7 +46,8 @@ void draw() {
     hint(DISABLE_DEPTH_TEST); // désactive le depth test
     pushMatrix();
     camera();
-    miniMap.setPlayer(joueur.car.getPosition(), joueur.car.rotation.y);
+    miniMap.setPlayer(joueur.car.getPosition(), joueur.car.rotation.y, 0);
+    miniMap.setPlayer(bot.car.getPosition(), bot.car.rotation.y, 1);
     miniMap.draw(track.getTrackPoints(), track.getTrackWidth());
     popMatrix();
     hint(ENABLE_DEPTH_TEST);
