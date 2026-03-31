@@ -10,6 +10,7 @@ class Joueur {
         private ArrayList<PVector> points;
         private int currentIndexSubSegment = 0;
         private int currentIndexSegment = 0;
+        private boolean isBot;
 
         PVector position;
         PVector displayPosition;
@@ -26,7 +27,7 @@ class Joueur {
         float driftMaxAngle = PI/5; // L'angle max du dérapage
         float steering = 5;
 
-        public Voiture(Track track) {
+        public Voiture(Track track, boolean isBot) {
             this.points = track.getTrackPoints();
             model = loadShape("ressources/Car.obj");
             model.scale(30);
@@ -35,12 +36,16 @@ class Joueur {
             rotation = new PVector(0, 0, 0);
             targetRotation = new PVector(0, 0, 0);
             speed = 0;
+            this.isBot = isBot;
         }
 
         public void draw() {
             update();
-            car.control(forward, backward, left, right, shift);
-
+            if (isBot) {
+                car.controlBot();
+            } else {
+                car.control(forward, backward, left, right, shift);
+            }
             pushMatrix();
             translate(displayPosition.x, displayPosition.y, displayPosition.z);
             
@@ -52,7 +57,7 @@ class Joueur {
             // Phares
             if (isNight) {
                 // phares blanc / jaune
-                ambientLight(20, 20, 40);
+                ambientLight(50, 50, 40);
                 float r = 255, g = 250, b = 200;
                 
                 // Direction du faisceau (vers l'avant de la voiture)
@@ -63,7 +68,9 @@ class Joueur {
 
                 // Phare Gauche
                 spotLight(r, g, b, -20, 35, 65, dirX, dirY, dirZ, angle, concentration);
+                spotLight(r, g, b, -20, 35, 65, dirX, dirY, dirZ, angle, concentration);
                 // Phare Droit
+                spotLight(r, g, b, 20, 35, 65, dirX, dirY, dirZ, angle, concentration);
                 spotLight(r, g, b, 20, 35, 65, dirX, dirY, dirZ, angle, concentration);
 
                 // Rectangles pour simuler que les phares sont allumés
@@ -269,7 +276,7 @@ class Joueur {
             if (b) speed -= 0.5;
             else speed *= 0.95; // friction
 
-            speed = constrain(speed, -5, 20); // limiter la vitesse
+            speed = constrain(speed, -5, 25); // limiter la vitesse
         }
 
         public PVector getPosition() {
@@ -280,28 +287,40 @@ class Joueur {
             position.x = x;
             position.z = z;
         }
+
+        public void controlBot() {
+            speed += 3;
+            float r = random(100);
+            if (r < 20) {
+
+            }
+            speed = constrain(speed, -5, 20);
+        }
     }
 
-    public Joueur(Track track) {
-        car = new Voiture(track);
+    public Joueur(Track track, boolean isBot) {
+        car = new Voiture(track, isBot);
         posCamera = new PVector();
     }
 
     public void draw() {
-        float angleX = map(mouseX, 0, width, -PI, PI); // rotation horizontale
-        float angleY = map(mouseY, 0, height, PI/4, -PI/4); // hauteur limitée
 
-        // Conversion sphérique à cartésien
-        posCamera.x = distance * cos(angleY) * cos(angleX);
-        posCamera.y = distance * sin(angleY);
-        posCamera.z = distance * cos(angleY) * sin(angleX);
+        if (!car.isBot) {
+            float angleX = map(mouseX, 0, width, -PI, PI); // rotation horizontale
+            float angleY = map(mouseY, 0, height, PI/4, -PI/4); // hauteur limitée
 
-        PVector carPos = car.getPosition();
-        camera(
-            posCamera.x + carPos.x, posCamera.y + carPos.y, posCamera.z + carPos.z,
-            carPos.x, carPos.y, carPos.z, // point de vue vers la voiture
-            0, 1, 0
-        );
+            // Conversion sphérique à cartésien
+            posCamera.x = distance * cos(angleY) * cos(angleX);
+            posCamera.y = distance * sin(angleY);
+            posCamera.z = distance * cos(angleY) * sin(angleX);
+
+            PVector carPos = car.getPosition();
+            camera(
+                posCamera.x + carPos.x, posCamera.y + carPos.y, posCamera.z + carPos.z,
+                carPos.x, carPos.y, carPos.z, // point de vue vers la voiture
+                0, 1, 0
+            );
+        }
 
         car.draw();
     }

@@ -1,4 +1,5 @@
 Joueur joueur;
+Joueur bot;
 Environment env;
 Terrain terrain;
 Track track;
@@ -23,7 +24,8 @@ void setup() {
     
     // Create track with terrain reference
     track = new Track(pts, 250, terrain);
-    joueur = new Joueur(track);
+    joueur = new Joueur(track, false);
+    bot = new Joueur(track, true);
     //env = new Environment();
 }
 
@@ -34,6 +36,7 @@ void draw() {
     env.draw(joueur.getCam());
     // Joueur et caméra
     joueur.draw();
+    bot.draw();
 
     // route et terrain
     track.draw();
@@ -59,7 +62,7 @@ void keyPressed() {
     if (key == 's') backward = true; // reculer
     if (key == 'a' || key == 'q') left = true; // tourner gauche
     if (key == 'd') right = true; // tourner droite
-    if (key == 'e') shift = true;
+    if (key == 'm') shift = true;
     if (key == 'n') isNight = !isNight;
 }
 
@@ -68,5 +71,5 @@ void keyReleased() {
     if (key == 's') backward = false;
     if (key == 'a' || key == 'q') left = false;
     if (key == 'd') right = false;
-    if (key == 'e') shift = false;
+    if (key == 'm') shift = false;
 }
