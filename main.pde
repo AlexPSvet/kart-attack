@@ -32,7 +32,6 @@ void setup() {
     bot = new Joueur(track, true);
 
     menu = new Menu(new PVector(100, 0, 100), new PVector(0, 0, 0));
-    //env = new Environment();
 }
 
 void draw() {
