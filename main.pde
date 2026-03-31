@@ -12,7 +12,8 @@ boolean isNight; // mode nuit
 static final int FRAME_RATE = 240;
 
 void setup() {
-    size(1200, 800,P3D);
+    // size(1200, 800,P3D);
+    fullScreen(P3D);
     frameRate(FRAME_RATE);
 
     // pts = buildCircularTrack(500, 30);

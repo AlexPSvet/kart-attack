@@ -16,7 +16,7 @@ class Joueur {
         PVector displayPosition;
         PVector rotation;
         PVector targetRotation; // Target rotation for smooth interpolation
-        float rotationSmoothness = 0.1; // How fast rotation catches up (0.0-1.0)
+        float rotationSmoothness = 0.3; // How fast rotation catches up (0.0-1.0)
         float speed;
         float maxOffset = track.getTrackWidth()/2 - 45;
         float laneOffset = 0;        // position latérale actuelle
@@ -68,9 +68,7 @@ class Joueur {
 
                 // Phare Gauche
                 spotLight(r, g, b, -20, 35, 65, dirX, dirY, dirZ, angle, concentration);
-                spotLight(r, g, b, -20, 35, 65, dirX, dirY, dirZ, angle, concentration);
                 // Phare Droit
-                spotLight(r, g, b, 20, 35, 65, dirX, dirY, dirZ, angle, concentration);
                 spotLight(r, g, b, 20, 35, 65, dirX, dirY, dirZ, angle, concentration);
 
                 // Rectangles pour simuler que les phares sont allumés
