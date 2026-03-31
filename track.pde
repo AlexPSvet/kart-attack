@@ -76,7 +76,7 @@ class Track {
               et avec un dessin je trouve que TRIANGLE_STRIP ne nécessite que n+2 points alors que TRIANGLES en a besoin de 3n
             - QUADS c'est deux triangles en réalité, donc même si c'est que quatre points à donner, le découpage
               interne (très probablement arbitraire) fait par la machine peut être étrange en 3D.
-    * version de build_trackShape() permettant d'éviter un effet d'escalier */
+    * version de build_trackShape() avec curvePoint permettant d'éviter un effet d'escalier */
     public PShape build_trackShape(PImage tex) {
         int n = points.size();
         PVector vec_sky = new PVector(0, 1, 0);
@@ -134,6 +134,77 @@ class Track {
                     PVector vRight = PVector.sub(pos, perp);
 
                     float vTex = (i + tt) * trackTexWide;
+
+                    PVector normalVect = perp.cross(dir).normalize();
+                    trackShape.normal(normalVect.x, normalVect.y, normalVect.z);
+                    trackShape.vertex(vLeft.x, vLeft.y, vLeft.z, 0, vTex);
+                    trackShape.vertex(vRight.x, vRight.y, vRight.z, 1, vTex);
+                }
+            }
+        }
+
+        trackShape.endShape();
+        return trackShape;
+    }
+
+    /* version avec courbe de bezier */
+    public PShape build_trackShape2(PImage tex) {
+        int n = points.size();
+        PVector vec_sky = new PVector(0, 1, 0);
+
+        PShape trackShape = createShape();
+        trackShape.beginShape(TRIANGLE_STRIP);
+        trackShape.noStroke();
+        trackShape.texture(tex);
+        textureWrap(REPEAT);
+        trackShape.textureMode(NORMAL);
+
+        int subDivisions = 3;          // sous-divisions pour lisser encore plus
+
+        for (int i = 0; i < n; i+=3) {
+            PVector p0 = points.get(i % n);
+            PVector p1 = points.get((i+1) % n);
+            PVector p2 = points.get((i + 2) % n);
+            PVector p3 = points.get((i + 3) % n);
+
+            for (int s = 0; s < segments; s++) {
+                float t = s / (float)segments;
+
+                // sous-divisions
+                for (int ss = 0; ss < subDivisions; ss++) {
+                    float tt = t + ss / (float)(segments * subDivisions);
+                    float x = bezierPoint(p0.x, p1.x, p2.x, p3.x, tt);
+                    float y = bezierPoint(p0.y, p1.y, p2.y, p3.y, tt);
+                    float z = bezierPoint(p0.z, p1.z, p2.z, p3.z, tt);
+
+                    // Ajuster la hauteur par rapport au terrain
+                    if (terrain != null) {
+                        float terrainHeight = terrain.getHeightAt(x, z);
+                        float targetY = terrainHeight + heightOffset;
+                        // Lissage avec le point précédent pour éviter l'effet escalier
+                        if (!trackPoints.isEmpty()) {
+                            y = lerp(trackPoints.get(trackPoints.size() - 1).y, targetY, 0.5f);
+                        } else {
+                            y = targetY;
+                        }
+                    }
+
+                    PVector pos = new PVector(x, y, z);
+                    trackPoints.add(pos);
+
+                    // Vecteur directeur
+                    float dirx = bezierTangent(p0.x, p1.x, p2.x, p3.x, tt);
+                    float diry = bezierTangent(p0.y, p1.y, p2.y, p3.y, tt);
+                    float dirz = bezierTangent(p0.z, p1.z, p2.z, p3.z, tt);
+                    PVector dir = new PVector(dirx, diry, dirz).normalize();
+
+                    // vecteur perpendiculaire pour la largeur
+                    PVector perp = dir.cross(vec_sky).normalize().mult(trackWidth / 2.0f);
+
+                    PVector vLeft = PVector.add(pos, perp);
+                    PVector vRight = PVector.sub(pos, perp);
+
+                    float vTex = (i/3.0 + tt) * trackTexWide;
 
                     PVector normalVect = perp.cross(dir).normalize();
                     trackShape.normal(normalVect.x, normalVect.y, normalVect.z);

@@ -2,18 +2,20 @@ class MiniMap {
     float size;      // taille de la mini-map
     float padding;   // distance depuis le coin haut-gauche
     Terrain terrain;
-    PVector playerPos;
-    float playerAngle; // orientation de la voiture en radians
+    PVector[] playerPos;
+    float[] playerAngle; // orientation de la voiture en radians
 
     MiniMap(Terrain terrain, float size, float padding) {
         this.terrain = terrain;
         this.size = size;
         this.padding = padding;
+        playerPos = new PVector[2];
+        playerAngle = new float[2];
     }
 
-    void setPlayer(PVector pos, float angle) {
-        this.playerPos = pos.copy();
-        this.playerAngle = angle;
+    void setPlayer(PVector pos, float angle, int index) {
+        this.playerPos[index] = pos;
+        this.playerAngle[index] = angle;
     }
 
     void draw(ArrayList<PVector> roadPoints, float trackWidth) {
@@ -81,15 +83,19 @@ class MiniMap {
         }
 
         // Dessiner la voiture du joueur
-        pushMatrix();
-        float carX = map(playerPos.x, -terrain.w/2, terrain.w/2, -size/2, size/2);
-        float carZ = map(playerPos.z, -terrain.h/2, terrain.h/2, -size/2, size/2);
-        translate(carX, carZ);
-        rotate(-playerAngle); // orientation
-        fill(0, 255, 0);
-        noStroke();
-        triangle(-5, -8, 5, -8, 0, 8);
-        popMatrix();
+        for (int i = 0; i < playerPos.length; i++) {
+            pushMatrix();
+            PVector pos = playerPos[i];
+            float carX = map(pos.x, -terrain.w/2, terrain.w/2, -size/2, size/2);
+            float carZ = map(pos.z, -terrain.h/2, terrain.h/2, -size/2, size/2);
+            translate(carX, carZ);
+            rotate(-playerAngle[i]); // orientation
+            int arrow_color = /*isBot ?*/ color(0, 255, 0); //: color(0, 0, 255); 
+            fill(arrow_color);
+            noStroke();
+            triangle(-5, -8, 5, -8, 0, 8);
+            popMatrix();
+        }
 
         popMatrix();
         hint(ENABLE_DEPTH_TEST);

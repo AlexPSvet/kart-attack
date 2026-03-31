@@ -10,7 +10,7 @@ class Joueur {
         private ArrayList<PVector> points;
         private int currentIndexSubSegment = 0;
         private int currentIndexSegment = 0;
-        private boolean isBot;
+        boolean isBot;
 
         PVector position;
         PVector displayPosition;
@@ -18,6 +18,10 @@ class Joueur {
         PVector targetRotation; // Target rotation for smooth interpolation
         float rotationSmoothness = 0.1; // How fast rotation catches up (0.0-1.0)
         float speed;
+        float speedMax = 25;
+        float speedMaxBot = 23;
+        float speedReverse = -5;
+
         float maxOffset = track.getTrackWidth()/2 - 45;
         float laneOffset = 0;        // position latérale actuelle
         float targetLaneOffset = 0;  // cible
@@ -44,7 +48,7 @@ class Joueur {
             if (isBot) {
                 car.controlBot();
             } else {
-                car.control(forward, backward, left, right, shift);
+                car.control();
             }
             pushMatrix();
             translate(displayPosition.x, displayPosition.y, displayPosition.z);
@@ -68,9 +72,7 @@ class Joueur {
 
                 // Phare Gauche
                 spotLight(r, g, b, -20, 35, 65, dirX, dirY, dirZ, angle, concentration);
-                spotLight(r, g, b, -20, 35, 65, dirX, dirY, dirZ, angle, concentration);
                 // Phare Droit
-                spotLight(r, g, b, 20, 35, 65, dirX, dirY, dirZ, angle, concentration);
                 spotLight(r, g, b, 20, 35, 65, dirX, dirY, dirZ, angle, concentration);
 
                 // Rectangles pour simuler que les phares sont allumés
@@ -255,15 +257,15 @@ class Joueur {
             rotation.z = 0;
         }
 
-        public void control(boolean f, boolean b, boolean l, boolean r, boolean shift) {
-            if (f) speed += 3;
-            if (l) targetLaneOffset -= steering;
-            if (r) targetLaneOffset += steering;
+        public void control() {
+            if (forward) speed += 3;
+            if (left) targetLaneOffset -= steering;
+            if (right) targetLaneOffset += steering;
 
-            if (shift && l) {
+            if (shift && left) {
                 // Si on tourne à gauche, le nez pointe vers la gauche
                 driftVisualAngle = lerp(driftVisualAngle, -driftMaxAngle, 0.1);
-            } else if (shift && r) {
+            } else if (shift && right) {
                 // si on tourne à droite, le nez pointe vers la droite
                 driftVisualAngle = lerp(driftVisualAngle, driftMaxAngle, 0.1);
             }
@@ -273,10 +275,10 @@ class Joueur {
 
             // pour rester sur la piste
             targetLaneOffset = constrain(targetLaneOffset, -maxOffset, maxOffset);
-            if (b) speed -= 0.5;
+            if (backward) speed -= 0.5;
             else speed *= 0.95; // friction
 
-            speed = constrain(speed, -5, 25); // limiter la vitesse
+            speed = constrain(speed, speedReverse, speedMax); // limiter la vitesse
         }
 
         public PVector getPosition() {
@@ -290,11 +292,23 @@ class Joueur {
 
         public void controlBot() {
             speed += 3;
-            float r = random(100);
-            if (r < 20) {
-
+            int r = int(random(100));
+            if (r < 15) {
+                if (r % 2 == 0) { // drift à gauche
+                    driftVisualAngle = lerp(driftVisualAngle, -driftMaxAngle, 0.1);
+                } else { // drift à droite
+                    driftVisualAngle = lerp(driftVisualAngle, driftMaxAngle, 0.1);
+                }
             }
-            speed = constrain(speed, -5, 20);
+            if (r > 70) {
+                if (r % 2 == 0) {
+                    targetLaneOffset -= steering;
+                } else {
+                    targetLaneOffset += steering;
+                }
+            }
+            targetLaneOffset = constrain(targetLaneOffset, -maxOffset, maxOffset);
+            speed = constrain(speed, speedReverse, speedMaxBot);
         }
     }
 
