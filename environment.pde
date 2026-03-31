@@ -1,7 +1,6 @@
 PImage groundTex;
 
 class Environment {
-
     private PImage envTexture;
     private PImage envTexNight;
     private PShape envDay;
@@ -157,12 +156,13 @@ class Environment {
 
 class Terrain {
     private int cols, rows;
-    private int scl = 20; // scale - distance between each vertex
+    private int scl = 10; // scale - distance between each vertex
     private int w = 2000; // width of terrain
     private int h = 2000; // height of terrain
     private float[][] terrain;
     private float noiseScale = 0.1;
     private float amplitude = 100;
+    private PShape cactus;
     private PShape terrainShape;
     private PShape terrainShapeNight;
     
@@ -173,6 +173,7 @@ class Terrain {
         generateTerrain();
         terrainShape = buildShape(groundTex, false);
         terrainShapeNight = buildShape(groundTex, true);
+        cactus = loadShape("ressources/cactus/Cactus.obj");
     }
     
     public Terrain(int width, int height, int scale, float noiseScale, float amplitude) {
@@ -187,6 +188,9 @@ class Terrain {
         generateTerrain();
         terrainShape = buildShape(groundTex, false);
         terrainShapeNight = buildShape(groundTex, true);
+        cactus = loadShape("ressources/cactus/cactus.obj");
+        cactus.scale(30);
+        cactus.rotateZ(PI);
     }
     
     // Generate terrain heights using Perlin noise
@@ -280,6 +284,20 @@ class Terrain {
             shape(terrainShapeNight);
         } else {
             shape(terrainShape);
+        }
+        drawRandomCactus(50);
+    }
+
+    private void drawRandomCactus(int amount) {
+        randomSeed(42); // pour que les cactus soient toujours au même endroit
+        for (int i = 0; i < amount; i++) {
+            pushMatrix();
+            int x = int(random(-w/2, w/2));
+            int z = int(random(-h/2, h/2));
+            float y = getHeightAt(x, z);
+            translate(x, y, z);
+            shape(cactus);
+            popMatrix();
         }
     }
 }

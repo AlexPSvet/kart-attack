@@ -15,14 +15,15 @@ boolean showMenu = true; // Affiche le menu au lancement
 static final int FRAME_RATE = 240;
 
 void setup() {
-    size(1200, 800,P3D);
+    // size(1200, 800,P3D);
+    fullScreen(P3D);
     frameRate(FRAME_RATE);
 
     // pts = buildCircularTrack(500, 30);
     pts = build3DTrack();
-    env = new Environment();
     // Create terrain first so track can follow it
-    terrain = new Terrain(20000, 20000, 50, 0.08, 150);
+    env = new Environment();
+    terrain = new Terrain(20000, 20000, 50, 0.015, 350);
     miniMap = new MiniMap(terrain, 200, 10);
     
     // Create track with terrain reference

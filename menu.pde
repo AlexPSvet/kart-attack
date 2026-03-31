@@ -2,6 +2,7 @@ class Menu {
     private final PVector camPos;
     private final PVector focusPos;
 
+    private PShape mapShape;
     private PShape carShape;
     private PShape menuContainer;
     private PShape button2D;
@@ -10,8 +11,10 @@ class Menu {
     public Menu(PVector camPos, PVector focusPos) {
         this.camPos = camPos;
         this.focusPos = focusPos;
-        carShape = loadShape("ressources/Car.obj");
-        // carShape.scale(21);
+        carShape = loadShape("ressources/car/car.obj");
+        carShape.scale(25);
+        mapShape = loadShape("ressources/map/gasstation.obj");
+        mapShape.scale(15);
         setupMenu();
     }
 
@@ -34,8 +37,17 @@ class Menu {
     }
 
     public void draw() {
+        drawMap();
         drawMainMenu();
         drawCar();
+    }
+
+    private void drawMap() {
+        pushMatrix();
+        translate(focusPos.x - 150, focusPos.y + 80, focusPos.z - 250);
+        rotateZ(PI);
+        shape(mapShape);
+        popMatrix();
     }
 
     private void drawMainMenu() {

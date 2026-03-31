@@ -33,8 +33,10 @@ class Joueur {
 
         public Voiture(Track track, boolean isBot) {
             this.points = track.getTrackPoints();
-            model = loadShape("ressources/Car.obj");
-            model.scale(30);
+            model = loadShape("ressources/car/car.obj");
+            model.rotateY(-PI/2); // orienter la voiture dans la bonne direction
+            model.translate(0, 0.6, 0); // ajuster la hauteur de la voiture
+            model.scale(20);
             position = points.get(0);
             displayPosition = position.copy();
             rotation = new PVector(0, 0, 0);
