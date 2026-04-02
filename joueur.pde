@@ -1,3 +1,5 @@
+PVector hoodLocal = new PVector(0, 20, 60);
+
 class Joueur {
     private Voiture car;
     private PVector posCamera;
@@ -322,20 +324,81 @@ class Joueur {
     public void draw() {
 
         if (!car.isBot) {
-            float angleX = map(mouseX, 0, width, -PI, PI); // rotation horizontale
-            float angleY = map(mouseY, 0, height, PI/4, -PI/4); // hauteur limitée
-
-            // Conversion sphérique à cartésien
-            posCamera.x = distance * cos(angleY) * cos(angleX);
-            posCamera.y = distance * sin(angleY);
-            posCamera.z = distance * cos(angleY) * sin(angleX);
 
             PVector carPos = car.getPosition();
-            camera(
-                posCamera.x + carPos.x, posCamera.y + carPos.y, posCamera.z + carPos.z,
-                carPos.x, carPos.y, carPos.z, // point de vue vers la voiture
-                0, 1, 0
-            );
+
+            if (cameraMode == 0) { // 3e personne libre
+                float angleX = map(mouseX, 0, width, -PI, PI); // rotation horizontale
+                float angleY = map(mouseY, 0, height, PI/4, -PI/4); // hauteur limitée
+
+                // Conversion sphérique à cartésien
+                posCamera.x = distance * cos(angleY) * cos(angleX);
+                posCamera.y = distance * sin(angleY);
+                posCamera.z = distance * cos(angleY) * sin(angleX);
+
+                PVector camWorld = new PVector(
+                    posCamera.x + carPos.x,
+                    posCamera.y + carPos.y,
+                    posCamera.z + carPos.z
+                );
+                float groundY = terrain.getHeightAt(camWorld.x, camWorld.z);
+                float minHeight = 30;
+
+                if (camWorld.y < groundY - minHeight) {
+                    camWorld.y = groundY - minHeight;
+                }
+
+                camera(
+                    posCamera.x + carPos.x, posCamera.y + carPos.y, posCamera.z + carPos.z,
+                    carPos.x, carPos.y, carPos.z, // point de vue vers la voiture
+                    0, 1, 0
+                );
+            }
+            else if (cameraMode == 1) { // première personne 
+
+                PVector dir = new PVector( // pour la direction de la voiture (coordonnées sphériques)
+                    sin(car.rotation.y) * cos(car.rotation.x),
+                    sin(car.rotation.x),
+                    cos(car.rotation.y) * cos(car.rotation.x)
+                );
+
+                // perpendiculaire pour le déclage gauche droite
+                PVector perp = new PVector(-dir.z, 0, dir.x); 
+
+                PVector camPos = PVector.add(carPos, dir/*PVector.mult(dir, 1)*/);
+                camPos.add(PVector.mult(perp, car.laneOffset));
+                camPos.y -= 55; // hauteur capot 
+
+                PVector lookAt = PVector.add(camPos, PVector.mult(dir, 200));
+
+                camera(
+                    camPos.x, camPos.y, camPos.z,
+                    lookAt.x, lookAt.y, lookAt.z,
+                    0, 1, 0
+                );
+            }
+            else if (cameraMode == 2) { // 3eme personne fixe
+
+                PVector dir = new PVector(
+                    sin(car.rotation.y),
+                    0,
+                    cos(car.rotation.y)
+                );
+
+
+                // caméra derrière la voiture
+                PVector camPos = PVector.sub(carPos, PVector.mult(dir, 300));
+                camPos.y -= 120; // hauteur
+
+                // regarde légèrement vers le bas
+                PVector lookAt = PVector.add(carPos, new PVector(0, 25, 0));
+
+                camera(
+                    camPos.x, camPos.y, camPos.z,
+                    lookAt.x, lookAt.y, lookAt.z,
+                    0, 1, 0
+                );
+            }
         }
 
         car.draw();

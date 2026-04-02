@@ -77,7 +77,7 @@ class Track {
             - QUADS c'est deux triangles en réalité, donc même si c'est que quatre points à donner, le découpage
               interne (très probablement arbitraire) fait par la machine peut être étrange en 3D.
     * version de build_trackShape() avec curvePoint permettant d'éviter un effet d'escalier */
-    public PShape build_trackShape(PImage tex) {
+    public PShape build_trackShape2(PImage tex) {
         int n = points.size();
         PVector vec_sky = new PVector(0, 1, 0);
 
@@ -88,7 +88,7 @@ class Track {
         textureWrap(REPEAT);
         trackShape.textureMode(NORMAL);
 
-        int subDivisions = 3;          // sous-divisions pour lisser encore plus
+        int subDivisions = 3; // sous-divisions pour lisser encore plus
 
         for (int i = 0; i < n; i++) {
             PVector p0 = points.get((n+i-1) % n);
@@ -148,7 +148,7 @@ class Track {
     }
 
     /* version avec courbe de bezier */
-    public PShape build_trackShape2(PImage tex) {
+    public PShape build_trackShape(PImage tex) {
         int n = points.size();
         PVector vec_sky = new PVector(0, 1, 0);
 
@@ -159,8 +159,6 @@ class Track {
         textureWrap(REPEAT);
         trackShape.textureMode(NORMAL);
 
-        int subDivisions = 3;          // sous-divisions pour lisser encore plus
-
         for (int i = 0; i < n; i+=3) {
             PVector p0 = points.get(i % n);
             PVector p1 = points.get((i+1) % n);
@@ -170,47 +168,45 @@ class Track {
             for (int s = 0; s < segments; s++) {
                 float t = s / (float)segments;
 
-                // sous-divisions
-                for (int ss = 0; ss < subDivisions; ss++) {
-                    float tt = t + ss / (float)(segments * subDivisions);
-                    float x = bezierPoint(p0.x, p1.x, p2.x, p3.x, tt);
-                    float y = bezierPoint(p0.y, p1.y, p2.y, p3.y, tt);
-                    float z = bezierPoint(p0.z, p1.z, p2.z, p3.z, tt);
+                float x = bezierPoint(p0.x, p1.x, p2.x, p3.x, t);
+                float y = bezierPoint(p0.y, p1.y, p2.y, p3.y, t);
+                float z = bezierPoint(p0.z, p1.z, p2.z, p3.z, t);
 
-                    // Ajuster la hauteur par rapport au terrain
-                    if (terrain != null) {
-                        float terrainHeight = terrain.getHeightAt(x, z);
-                        float targetY = terrainHeight + heightOffset;
-                        // Lissage avec le point précédent pour éviter l'effet escalier
-                        if (!trackPoints.isEmpty()) {
-                            y = lerp(trackPoints.get(trackPoints.size() - 1).y, targetY, 0.5f);
-                        } else {
-                            y = targetY;
-                        }
+                // Ajuster la hauteur par rapport au terrain
+                if (terrain != null) {
+                    float terrainHeight = terrain.getHeightAt(x, z);
+                    float targetY = terrainHeight + heightOffset;
+                    // Lissage avec le point précédent pour éviter l'effet escalier
+                    if (!trackPoints.isEmpty()) {
+                        y = lerp(trackPoints.get(trackPoints.size() - 1).y, targetY, 0.5f);
+                    } else {
+                        y = targetY;
                     }
-
-                    PVector pos = new PVector(x, y, z);
-                    trackPoints.add(pos);
-
-                    // Vecteur directeur
-                    float dirx = bezierTangent(p0.x, p1.x, p2.x, p3.x, tt);
-                    float diry = bezierTangent(p0.y, p1.y, p2.y, p3.y, tt);
-                    float dirz = bezierTangent(p0.z, p1.z, p2.z, p3.z, tt);
-                    PVector dir = new PVector(dirx, diry, dirz).normalize();
-
-                    // vecteur perpendiculaire pour la largeur
-                    PVector perp = dir.cross(vec_sky).normalize().mult(trackWidth / 2.0f);
-
-                    PVector vLeft = PVector.add(pos, perp);
-                    PVector vRight = PVector.sub(pos, perp);
-
-                    float vTex = (i/3.0 + tt) * trackTexWide;
-
-                    PVector normalVect = perp.cross(dir).normalize();
-                    trackShape.normal(normalVect.x, normalVect.y, normalVect.z);
-                    trackShape.vertex(vLeft.x, vLeft.y, vLeft.z, 0, vTex);
-                    trackShape.vertex(vRight.x, vRight.y, vRight.z, 1, vTex);
                 }
+
+                PVector pos = new PVector(x, y, z);
+                trackPoints.add(pos);
+
+                // Vecteur directeur
+                float dirx = bezierTangent(p0.x, p1.x, p2.x, p3.x, t);
+                float diry = bezierTangent(p0.y, p1.y, p2.y, p3.y, t);
+                float dirz = bezierTangent(p0.z, p1.z, p2.z, p3.z, t);
+                PVector dir = new PVector(dirx, diry, dirz);
+                dir.normalize();
+
+                // vecteur perpendiculaire pour la largeur
+                PVector perp = dir.cross(vec_sky).normalize().mult(trackWidth / 2.0f);
+
+                PVector vLeft = PVector.add(pos, perp);
+                PVector vRight = PVector.sub(pos, perp);
+
+                float vTex = (i/3.0f + t) * trackTexWide;
+
+                PVector normalVect = perp.cross(dir).normalize();
+                trackShape.normal(normalVect.x, normalVect.y, normalVect.z);
+                trackShape.vertex(vLeft.x, vLeft.y, vLeft.z, 0, vTex);
+                trackShape.vertex(vRight.x, vRight.y, vRight.z, 1, vTex);
+
             }
         }
 
@@ -259,7 +255,6 @@ ArrayList<PVector> build3DTrack() {
     points.add(new PVector(200, -300, 800));
     points.add(new PVector(-200, -200, 400));
     */
-    /*
     points.add(new PVector(0, -190, 0));
     points.add(new PVector(200, -170, 50));
     points.add(new PVector(400, -150, 100));
@@ -282,8 +277,9 @@ ArrayList<PVector> build3DTrack() {
     points.add(new PVector(-400, -150, 250));
     points.add(new PVector(-300, -200, 150));
     points.add(new PVector(-200, -220, 50));
-*/
-    // Nurburging
+
+    // Nurburging 
+    /*
     points.add(new PVector(0, -150, 0));       
     points.add(new PVector(100, -140, 50));    
     points.add(new PVector(250, -160, 150));   
@@ -311,10 +307,96 @@ ArrayList<PVector> build3DTrack() {
     points.add(new PVector(-50, -250, 450));
 
     points.add(new PVector(-100, -200, 200));
-    points.add(new PVector(-75, -175, 100));
+    points.add(new PVector(-75, -175, 100));*/
 
     for (PVector p : points) {
         p.mult(5);
     }
+    return points;
+}
+
+ArrayList<PVector> build1stTrack() {
+    ArrayList<PVector> points = new ArrayList<PVector>();
+    points.add(new PVector(0, 0, 0));
+    points.add(new PVector(445, 0, -200));
+    points.add(new PVector(550, 0, -300));
+    points.add(new PVector(590, 0, -420));
+    points.add(new PVector(600, 0, -600));
+    points.add(new PVector(700, 0, -625));
+
+    points.add(new PVector(1000, 0, -700));
+    points.add(new PVector(1050, 0, -780));
+    points.add(new PVector(1100, 0, -825));
+    points.add(new PVector(1050, 0, -900));
+    points.add(new PVector(1010, 0, -990));
+
+    points.add(new PVector(400, 0, -1400));
+    points.add(new PVector(250, 0, -1550));
+    points.add(new PVector(100, 0, -1750));
+
+    points.add(new PVector(-90, 0, -2190));
+    points.add(new PVector(-110, 0, -2300));
+    points.add(new PVector(-125, 0, -2350));
+    points.add(new PVector(-175, 0, -2300));
+    points.add(new PVector(-210, 0, -2200));
+
+    points.add(new PVector(-325, 0, -1900));
+    points.add(new PVector(-375, 0, -1800));
+    points.add(new PVector(-320, 0, -1710));
+    points.add(new PVector(-310, 0, -1625));
+    points.add(new PVector(-290, 0, -1500));
+
+    points.add(new PVector(-590, 0, 0));
+    points.add(new PVector(-600, 0, 100));
+    points.add(new PVector(-650, 0, 150));
+
+    points.add(new PVector(-950, 0, 375));
+    points.add(new PVector(-1025, 0, 390));
+    points.add(new PVector(-1075, 0, 375));
+
+    points.add(new PVector(-1150, 0, 370));
+    points.add(new PVector(-1270, 0, 390));
+    points.add(new PVector(-1325, 0, 500));
+    points.add(new PVector(-1390, 0, 640));
+    points.add(new PVector(-1410, 0, 975));
+    points.add(new PVector(-1325, 0, 1200));
+    points.add(new PVector(-1130, 0, 1300));
+    points.add(new PVector(-900, 0, 1330));
+    points.add(new PVector(-800, 0, 1330));
+    points.add(new PVector(-680, 0, 1300));
+
+    points.add(new PVector(190, 0, 900));
+
+    points.add(new PVector(1050, 0, -175));
+    points.add(new PVector(1090, 0, -210));
+    points.add(new PVector(1025, 0, -300));
+
+    points.add(new PVector(700, 0, -200));
+    points.add(new PVector(600, 0, -50));
+    points.add(new PVector(500, 0, 75));
+
+    points.add(new PVector(-300, 0, 510));
+    points.add(new PVector(-350, 0, 620));
+    points.add(new PVector(-375, 0, 775));
+    points.add(new PVector(-400, 0, 800));
+
+    points.add(new PVector(-880, 0, 1000));
+    points.add(new PVector(-950, 0, 990));
+    points.add(new PVector(-1050, 0, 850));
+    points.add(new PVector(-1010, 0, 700));
+    points.add(new PVector(-990, 0, 600));
+    points.add(new PVector(-925, 0, 610));
+    points.add(new PVector(-850, 0, 680));
+    points.add(new PVector(-775, 0, 700));
+    points.add(new PVector(-750, 0, 650));
+    points.add(new PVector(-650, 0, 590));
+
+    points.add(new PVector(-300, 0, 200));
+    points.add(new PVector(0,0,0));
+
+    for (PVector p : points) {
+        p.mult(4);
+    }
+
     return points;
 }

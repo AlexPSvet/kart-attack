@@ -9,6 +9,14 @@ ArrayList<PVector> pts;
 
 boolean forward, backward, left, right, shift; // Movement direction variables
 boolean isNight; // mode nuit
+boolean fog;
+
+int cameraMode = 0;
+/** cameraMode :
+        0 : libre 3e personne
+        1 : capot 1er personne
+        2 : fixe 3e personne
+*/
 
 boolean showMenu = true; // Affiche le menu au lancement
 
@@ -20,7 +28,7 @@ void setup() {
     frameRate(FRAME_RATE);
 
     // pts = buildCircularTrack(500, 30);
-    pts = build3DTrack();
+    pts = build1stTrack();
     // Create terrain first so track can follow it
     env = new Environment();
     terrain = new Terrain(20000, 20000, 50, 0.015, 350);
@@ -81,6 +89,10 @@ void keyPressed() {
     if (key == 'd') right = true; // tourner droite
     if (key == 'm') shift = true;
     if (key == 'n') isNight = !isNight;
+    if (key == 'b') fog = !fog;
+    if (key == 'c') {
+        cameraMode = (cameraMode + 1) % 3;
+    }
 }
 
 void keyReleased() {
