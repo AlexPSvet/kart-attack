@@ -1,5 +1,3 @@
-PVector hoodLocal = new PVector(0, 20, 60);
-
 class Joueur {
     private Voiture car;
     private PVector posCamera;
@@ -69,7 +67,7 @@ class Joueur {
                 float r = 255, g = 250, b = 200;
                 
                 // Direction du faisceau (vers l'avant de la voiture)
-                // donc (0, 0, 1)
+                // donc (0, un peu vers le bas, 1)
                 float dirX = 0, dirY = -0.2, dirZ = 1;
                 float angle = PI/4; // Ouverture du cône
                 float concentration = 10; // Concentration du faisceau
@@ -83,19 +81,6 @@ class Joueur {
                 pushMatrix();
                 noStroke();
                 emissive(r, g, b); // auto illumination
-
-                // Phare gauche
-                pushMatrix();
-                translate(-20, 25, 65);
-                rectMode(CENTER);
-                rect(0, 0, 10, 5);
-                popMatrix();
-
-                // Phare droit
-                pushMatrix();
-                translate(20, 25, 65);
-                rect(0, 0, 10, 5);
-                popMatrix();
 
                 popMatrix();
             } else {
@@ -262,14 +247,15 @@ class Joueur {
         }
 
         public void control() {
+            if (isCountingDown) return;
             if (forward) speed += 3;
             if (left) targetLaneOffset -= steering;
             if (right) targetLaneOffset += steering;
 
-            if (shift && left) {
+            if (drift && left) {
                 // Si on tourne à gauche, le nez pointe vers la gauche
                 driftVisualAngle = lerp(driftVisualAngle, -driftMaxAngle, 0.1);
-            } else if (shift && right) {
+            } else if (drift && right) {
                 // si on tourne à droite, le nez pointe vers la droite
                 driftVisualAngle = lerp(driftVisualAngle, driftMaxAngle, 0.1);
             }
@@ -295,6 +281,7 @@ class Joueur {
         }
 
         public void controlBot() {
+            if (isCountingDown) return;
             speed += 3;
             int r = int(random(100));
             if (r < 15) {

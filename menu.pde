@@ -118,9 +118,11 @@ class Menu {
 
     public void handleMouseClick() {
         if (isMouseOverButton(button2D)) {
-            showMenu = false; // Lancer le jeu en 2D
+            gameMode = GameMode.MODE_2D;
+            startGame();
         } else if (isMouseOverButton(button3D)) {
-            showMenu = false; // Lancer le jeu en 3D
+            gameMode = GameMode.MODE_3D;
+            startGame();
         }
     }
 
@@ -129,5 +131,14 @@ class Menu {
         float y = mouseY - height/2;
         return (x > button.getVertex(0).x && x < button.getVertex(1).x &&
                 y > button.getVertex(0).y && y < button.getVertex(2).y);
+    }
+
+    public void startGame() {
+        // On ré-initialise le terrain avec le bon mode
+        initGameObjects();
+        showMenu = false;
+        // Initialisation du countdown
+        isCountingDown = true;
+        raceStartTime = millis();
     }
 }

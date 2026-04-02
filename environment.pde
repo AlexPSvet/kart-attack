@@ -17,7 +17,7 @@ class Environment {
 
     public PShape build(PImage envTex, boolean isNight) {
         PShape env = createShape(GROUP);
-
+        noLights();
         textureMode(NORMAL); // obligatoire pour utiliser u,v de 0 à 1
 
         if (isNight) {
@@ -36,8 +36,6 @@ class Environment {
         PImage frontImg = envTex.get(faceWidth, faceHeight, faceWidth, faceHeight);
         PImage rightImg = envTex.get(2*faceWidth, faceHeight, faceWidth, faceHeight);
         PImage backImg = envTex.get(3*faceWidth, faceHeight, faceWidth, faceHeight);
-
-        groundTex = bottomImg;
 
         // FACE AVANT
         PShape front = createShape();
@@ -111,6 +109,8 @@ class Environment {
         bottom.endShape();
         env.addChild(bottom);
 
+        groundTex = bottomImg;
+
         return env;
     }
 
@@ -163,8 +163,10 @@ class Terrain {
     private float noiseScale = 0.1;
     private float amplitude = 100;
     private PShape cactus;
+    private int nbCactus = 30;
     private PShape terrainShape;
     private PShape terrainShapeNight;
+    private GameMode mode;
     
     public Terrain() {
         cols = w / scl;
@@ -176,12 +178,13 @@ class Terrain {
         cactus = loadShape("ressources/cactus/Cactus.obj");
     }
     
-    public Terrain(int width, int height, int scale, float noiseScale, float amplitude) {
+    public Terrain(int width, int height, int scale, float noiseScale, float amplitude, GameMode mode) {
         this.w = width;
         this.h = height;
         this.scl = scale;
         this.noiseScale = noiseScale;
         this.amplitude = amplitude;
+        this.mode = mode;
         cols = w / scl;
         rows = h / scl;
         terrain = new float[cols][rows];
@@ -199,7 +202,11 @@ class Terrain {
         for (int y = 0; y < rows; y++) {
             float xoff = 0;
             for (int x = 0; x < cols; x++) {
-                terrain[x][y] = map(noise(xoff, yoff), 0, 1, -amplitude, amplitude);
+                if (mode == GameMode.MODE_2D) {
+                    terrain[x][y] = 0; // monde plat
+                } else {
+                    terrain[x][y] = map(noise(xoff, yoff), 0, 1, -amplitude, amplitude);
+                }
                 xoff += noiseScale;
             }
             yoff += noiseScale;
@@ -217,11 +224,6 @@ class Terrain {
             strip.beginShape(TRIANGLE_STRIP);
             strip.texture(tex);
             strip.noStroke(); // no Stroke
-            if (isNight) {
-                strip.tint(25, 25, 112);
-            } else {
-                strip.noTint();
-            }
             
             for (int x = 0; x < cols; x++) {
                 float x1 = x * scl - w/2;
@@ -285,7 +287,7 @@ class Terrain {
         } else {
             shape(terrainShape);
         }
-        drawRandomCactus(50);
+        drawRandomCactus(nbCactus);
     }
 
     private void drawRandomCactus(int amount) {
@@ -298,6 +300,183 @@ class Terrain {
             translate(x, y, z);
             shape(cactus);
             popMatrix();
+        }
+    }
+}
+
+/* Arche pour le départ avec les feux pour commencer la course */
+class Arche {
+    PVector pos;
+    float rotation;
+    float trackWidth;
+    float ArcheHeight = 200;
+    float thickness = 10;
+
+    Arche(PVector pos, float rotation, float trackWidth) {
+        this.pos = pos.copy();
+        this.rotation = rotation;
+        this.trackWidth = trackWidth;
+    }
+
+    void draw() {
+        pushMatrix();
+        noLights();
+        translate(pos.x, pos.y, pos.z);
+        rotateY(rotation);
+
+        // Dessin de la structure (Piliers et Traverse)
+        if (isNight) {
+            fill(30);
+        } else {
+            fill(60); 
+        }
+        noStroke();
+        
+        // Pilier Gauche
+        pushMatrix();
+        translate(-trackWidth/2 - 10, -ArcheHeight/2, 0);
+        box(thickness, ArcheHeight, thickness);
+        popMatrix();
+
+        // Pilier Droit
+        pushMatrix();
+        translate(trackWidth/2 + 10, -ArcheHeight/2, 0);
+        box(thickness, ArcheHeight, thickness);
+        popMatrix();
+
+        // Traverse haute
+        pushMatrix();
+        translate(0, -ArcheHeight, 0);
+        box(trackWidth + 40, thickness, thickness);
+        popMatrix();
+
+        popMatrix();
+    }
+
+    public void drawCountdown() {
+        long elapsed = millis() - raceStartTime;
+        // comprendre floor(secondes restantes)
+        int seconds = 3 - (int)(elapsed / 1000);
+        
+        float s = 0.25; 
+        float spacing = 80 * s; 
+        
+        pushMatrix();
+
+        // c'est notre rectangle sur lequel on va poser les ampoules base.
+        rectMode(CENTER);
+        fill(20); 
+        noStroke();
+        rect(0, 0, 300 * s, 100 * s, 10 * s); 
+
+        // On avance de 1 pixel pour que tout ce qui suit soit devant le boîtier noir
+        translate(0, 0, 1);
+
+        for (int i = 0; i < 3; i++) {
+            float xPos = (i - 1) * spacing;
+            color c = color(40);
+            boolean isOn = false;
+
+            // Logique des couleurs
+            if (seconds == 3) {
+                if (i == 0) { 
+                    // rouge | éteint | éteint
+                    c = color(255, 0, 0); isOn = true; 
+                }
+            } else if (seconds == 2) {
+                // orange | orange | éteint
+                if (i == 0 || i == 1) { 
+                    c = color(255, 150, 0); isOn = true; 
+                }
+            } else if (seconds == 1) {
+                // orange | orange | orange
+                c = color(255, 150, 0); isOn = true;
+            } else if (seconds == 0) {
+                // tout en vert 
+                c = color(0, 255, 0); isOn = true;
+            } else {
+                // la course a démarrée, on retire le countdown
+                isCountingDown = false;
+                popMatrix();
+                return;
+            }
+
+            pushMatrix();
+            translate(xPos, 0, 0);
+
+            // Pour dessiner le glow on avance encore de 1 pixel pour que le glow soit devant le boîtier
+            if (isOn) { // donc que si il est allumé poru le glow
+                pushMatrix();
+                translate(0, 0, 1); 
+                drawGlow(0, 0, 20 * s, c);
+                popMatrix();
+            }
+
+            // Pour dessiner les ampoules on avance encore de 2 pixels pour que l'ampoule soit devant le glow
+            pushMatrix();
+            translate(0, 0, 2);
+            fill(c);
+            noStroke();
+            ellipse(0, 0, 60 * s, 60 * s);
+            popMatrix();
+
+            popMatrix();
+        }
+        
+        popMatrix();
+    }
+
+    public void drawStartLine() {
+        float lineLength = track.getTrackWidth();
+        float lineDepth = 40;     // Largeur de la bande au sol
+        int numSquaresX = 20;     // Nombre de carrés sur la largeur
+        float sqW = lineLength / numSquaresX;
+        float sqH = lineDepth / 2; // On fait 2 rangées de carrés
+        float trackSurfaceY = this.pos.y - 8;
+
+        pushMatrix();
+        // On se place à l'arche, légèrement au-dessus du sol pour éviter le bug visuel
+        translate(this.pos.x, trackSurfaceY, this.pos.z);
+        rotateY(this.rotation);
+
+        noStroke();
+        beginShape(QUADS);
+
+        for (int i = 0; i < numSquaresX; i++) {
+            float x = -lineLength/2 + i * sqW;
+
+            // 1ère rangée
+            if (i % 2 == 0) fill(0); else fill(255);
+            vertex(x, 0, -lineDepth/2);        // Haut Gauche
+            vertex(x + sqW, 0, -lineDepth/2);  // Haut Droite
+            vertex(x + sqW, 0, 0);             // Bas Droite
+            vertex(x, 0, 0);                   // Bas Gauche
+
+            // 2eme rangée
+            if (i % 2 == 0) fill(255); else fill(0);
+            vertex(x, 0, 0);                   // Haut Gauche
+            vertex(x + sqW, 0, 0);             // Haut Droite
+            vertex(x + sqW, 0, sqH);           // Bas Droite
+            vertex(x, 0, sqH);                 // Bas Gauche
+        }
+        
+        endShape();
+        popMatrix();
+    }
+
+    // helper privé pour dessiner le glow
+    private void drawGlow(float x, float y, float size, color c) {
+        noStroke();
+        // On dessine 7 cercles concentriques de plus en plus grands
+        for (int r = 1; r < 8; r++) {
+            /* calcul de alpha :
+            Plus le cercle est grand, plus il est transparent.
+            - r=1 : alpha = 26 (assez visible)
+            - r=7 : alpha = 2  (presque invisible, fondu dans le décor)
+            */
+            fill(red(c), green(c), blue(c), 30 - r*4); 
+            // À chaque étape, le cercle s'agrandit de 10 pixels (dégradé de couleur assez sympa).
+            ellipse(x, y, size + r*10, size + r*10);
         }
     }
 }

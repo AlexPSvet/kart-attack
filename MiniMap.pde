@@ -21,15 +21,12 @@ class MiniMap {
     void draw(ArrayList<PVector> roadPoints, float trackWidth) {
         // 2D overlay
         hint(DISABLE_DEPTH_TEST);
+        noLights();
         pushMatrix();
         translate(padding + size/2, padding + size/2); // placer en haut à gauche
 
         // Dessiner le terrain
-        if (isNight) {
-            fill(30, 30, 30, 220); // plus sombre la nuit
-        } else {
-            fill(50, 50, 50, 200); // normal le jour
-        }
+        fill(50, 50, 50, 200);
         noStroke();
         for (int y = 0; y < terrain.rows; y += 4) {
             for (int x = 0; x < terrain.cols; x += 4) {
@@ -90,7 +87,8 @@ class MiniMap {
             float carZ = map(pos.z, -terrain.h/2, terrain.h/2, -size/2, size/2);
             translate(carX, carZ);
             rotate(-playerAngle[i]); // orientation
-            int arrow_color = /*isBot ?*/ color(0, 255, 0); //: color(0, 0, 255); 
+            // si c'est un bot alors flèche verte sinon flèche rouge
+            int arrow_color =  (i != 0) ? color(0, 255, 0) : color(255, 0, 0); 
             fill(arrow_color);
             noStroke();
             triangle(-5, -8, 5, -8, 0, 8);
