@@ -223,12 +223,42 @@ class Menu {
 
     public void startGame() {
         if (transitionProgress >= 1.0) {
+            isNight = false;
             initGameObjects();
             showMenu = false;
             isCountingDown = true;
             raceStartTime = millis();
             transitionProgress = 0;
             isTransitioning = false;
+        }
+    }
+    
+    public void resetGame() {
+        // Inputs
+        forward = backward = left = right = drift = false;
+
+        // Modes
+        isNight = false;
+        fog = false;
+        cameraMode = 0;
+
+        // Countdown
+        countdownTimer = 0;
+        isCountingDown = false;
+        raceStartTime = 0;
+
+        // Reset menu animation
+        menuAlpha = 0;
+        isTransitioning = false;
+        transitionProgress = 0;
+
+        // Reset boutons (IMPORTANT)
+        for (MenuButton btn : buttons) {
+            btn.currentScale = 1.0;
+            btn.targetScale = 1.0;
+            btn.glowIntensity = 0;
+            btn.hoverProgress = 0;
+            btn.isHovered = false;
         }
     }
     

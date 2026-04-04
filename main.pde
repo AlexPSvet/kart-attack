@@ -35,6 +35,7 @@ boolean showMenu = true; // Affiche le menu au lancement
 static final int FRAME_RATE = 120;
 
 void initGameObjects() {
+    env = new Environment();
     terrain = new Terrain(20000, 20000, 50, 0.015, 350, gameMode);
     miniMap = new MiniMap(terrain, 200, 10);
     track = new Track(pts, 250, terrain);
@@ -52,7 +53,7 @@ void initGameObjects() {
     float angle = atan2(nextPos.x - startPos.x, nextPos.z - startPos.z);
     
     // Création de l'arche à la nouvelle position reculée
-    startArche = new Arche(startPos, angle, track.getTrackWidth());
+    startArche = new Arche(track, 50);
     joueur = new Joueur(track, false);
     bot = new Joueur(track, true);
 }
@@ -63,10 +64,9 @@ void setup() {
     frameRate(FRAME_RATE);
 
     // pts = buildCircularTrack(500, 30);
-    pts = build1stTrack();
+    pts = build1stTrackcurvePoint();
     // Create terrain first so track can follow it
-    env = new Environment();
-    initGameObjects();
+    //env = new Environment();
 
     menu = new Menu(new PVector(100, 0, 100), new PVector(0, 0, 0));
 }
@@ -77,16 +77,16 @@ void draw() {
     if (showMenu) {
         menu.draw();
         return;
-    } 
+    }
 
     // on dessine l'environnement
     env.draw(joueur.getCam());
     // Joueur et caméra
     joueur.draw();
     bot.draw();
-
-    // route et terrain
+    // route 
     track.draw();
+    // terrain
     terrain.draw();
 
     // arche et ligne de départ
@@ -136,8 +136,8 @@ void keyPressed() {
     if (key == 'c') {
         cameraMode = (cameraMode + 1) % 3;
     }
-    if (key == BACKSPACE) {
-        isNight = false;
+    if (key == BACKSPACE && !isNight) {
+        menu.resetGame();
         showMenu = true;
     }
 }
