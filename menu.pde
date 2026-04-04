@@ -227,6 +227,8 @@ class Menu {
             showMenu = false;
             isCountingDown = true;
             raceStartTime = millis();
+            transitionProgress = 0;
+            isTransitioning = false;
         }
     }
     
