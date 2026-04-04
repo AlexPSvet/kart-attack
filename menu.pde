@@ -4,141 +4,357 @@ class Menu {
 
     private PShape mapShape;
     private PShape carShape;
-    private PShape menuContainer;
-    private PShape button2D;
-    private PShape button3D;
+    
+    // Menu buttons
+    private ArrayList<MenuButton> buttons;
+    
+    // Menu state
+    private float menuAlpha = 0;
+    private boolean isTransitioning = false;
+    private float transitionProgress = 0;
+    
+    // Menu positioning (center-left)
+    private float menuX;
+    private float menuY;
+    private final float MENU_OFFSET_X = -220; // Offset from center to place at center-left
+    
+    // Colors - Racing game theme
+    private final int TITLE_COLOR = color(255, 215, 0); // Gold
+    private final int BG_COLOR = color(15, 15, 25, 220);
+    private final int ACCENT_COLOR = color(255, 100, 0); // Racing orange
 
     public Menu(PVector camPos, PVector focusPos) {
         this.camPos = camPos;
         this.focusPos = focusPos;
         carShape = loadShape("ressources/car/car.obj");
-        carShape.scale(25);
-        mapShape = loadShape("ressources/map/gasstation.obj");
-        mapShape.scale(15);
+        carShape.scale(60);
+        mapShape = loadShape("ressources/garage/Garage.obj");
+        mapShape.scale(70);
         setupMenu();
     }
 
     private void setupMenu() {
-        menuContainer = createShape(GROUP);
+        buttons = new ArrayList<MenuButton>();
+        
+        // Create menu buttons with configurations
+        buttons.add(new MenuButton(
+            0, -60, 320, 70,
+            "RACE 2D",
+            color(229, 82, 18),
+            color(179, 62, 11),
+            color(255, 120, 40),
+            GameMode.MODE_2D
+        ));
+        
+        buttons.add(new MenuButton(
+            0, 40, 320, 70,
+            "RACE 3D",
+            color(232, 145, 58),
+            color(194, 115, 37),
+            color(255, 180, 100),
+            GameMode.MODE_3D
+        ));
+        
+        buttons.add(new MenuButton(
+            0, 140, 320, 60,
+            "SETTINGS",
+            color(100, 100, 120),
+            color(70, 70, 90),
+            color(140, 140, 160),
+            null
+        ));
+    }
 
-        // Bouton 2D
-        button2D = createShape(RECT, -150, -40, 300, 60);
-        button2D.setFill(color(50, 150, 255));
-        button2D.setStroke(false);
-
-        // Bouton 3D
-        button3D = createShape(RECT, -150, 50, 300, 60);
-        button3D.setFill(color(50, 255, 150));
-        button3D.setStroke(false);
-
-        // Ajouter les boutons au conteneur
-        menuContainer.addChild(button2D);
-        menuContainer.addChild(button3D);
+    public void update() {
+        // Update menu position
+        menuX = width / 2 + MENU_OFFSET_X;
+        menuY = height / 2;
+        
+        // Fade in animation
+        if (menuAlpha < 255) {
+            menuAlpha = lerp(menuAlpha, 255, 0.05);
+        }
+        
+        // Update all buttons
+        for (MenuButton btn : buttons) {
+            btn.update(menuX, menuY);
+        }
+        
+        // Handle transition
+        if (isTransitioning) {
+            transitionProgress += 0.03;
+            if (transitionProgress >= 1.0) {
+                transitionProgress = 1.0;
+            }
+        }
     }
 
     public void draw() {
+        setCamera();
         drawMap();
-        drawMainMenu();
         drawCar();
+        update();
+        drawMainMenu();
+        startGame();
     }
 
     private void drawMap() {
         pushMatrix();
-        translate(focusPos.x - 150, focusPos.y + 80, focusPos.z - 250);
+        translate(focusPos.x, focusPos.y + 15, focusPos.z);
         rotateZ(PI);
         shape(mapShape);
         popMatrix();
     }
 
-    private void drawMainMenu() {
+    private void setCamera() {
+        camPos.x = (cos(frameCount * 0.01f) + 1) * 150 + focusPos.x + 200;
+        camPos.y = -250;
+        camPos.z = (sin(frameCount * 0.01f) + 1) * 150 + focusPos.z + 200;
         camera(
             camPos.x, camPos.y, camPos.z,
-            focusPos.x, focusPos.y, focusPos.z,
+            focusPos.x - 250, focusPos.y, focusPos.z,
             0, 1, 0
         );
+    }
 
-        // Dessin du menu en 2D sur l'écran
+    private void drawMainMenu() {
         hint(DISABLE_DEPTH_TEST);
         pushMatrix();
         camera();
-
-        // Passer en coordonnées écran
-        translate(width/2, height/2); // centre de l’écran
-
-        // Fond semi-transparent
-        fill(20, 20, 30, 200);
-        noStroke();
-        rectMode(CENTER);
-        rect(0, 0, 600, 400, 10); // boîte derrière le menu
-
-        // Dessiner les boutons
-        if (isMouseOverButton(button2D)) {
-            button2D.setFill(color(229, 82, 18));
-            if (mousePressed) {
-                showMenu = false; // Lancer le jeu en 2D
-            }
-        } else {
-            button2D.setFill(color(179, 62, 11));
-        }
-        if (isMouseOverButton(button3D)) {
-            button3D.setFill(color(232, 145, 58));
-            if (mousePressed) {
-                showMenu = false; // Lancer le jeu en 3D
-            }
-        } else {
-            button3D.setFill(color(194, 115, 37));
+        
+        // Apply transition effect
+        if (isTransitioning) {
+            float slideOut = easeInOutCubic(transitionProgress) * width;
+            translate(-slideOut, 0);
         }
 
-        shape(menuContainer);
-
-        // Texte du titre
-        textAlign(CENTER, CENTER);
-        textSize(64);
-        fill(255);
-        text("KART ATTACK", 0, -120);
-
-        // Texte des boutons
-        textSize(24);
-        fill(255);
-        text("Jouer en 2D", 0, -10);
-        text("Jouer en 3D", 0, 80);
+        // Draw background panel
+        drawMenuBackground();
+        
+        // Draw title with glow effect
+        drawTitle();
+        
+        // Draw all buttons
+        for (MenuButton btn : buttons) {
+            btn.draw();
+        }
 
         popMatrix();
         hint(ENABLE_DEPTH_TEST);
     }
+    
+    private void drawMenuBackground() {
+        pushStyle();
+        
+        // Main background
+        fill(BG_COLOR, menuAlpha * 0.9);
+        noStroke();
+        rectMode(CENTER);
+        rect(menuX, menuY, 380, 450, 15);
+        
+        // Border glow effect
+        noFill();
+        strokeWeight(3);
+        stroke(ACCENT_COLOR, menuAlpha * 0.3);
+        rect(menuX, menuY, 380, 450, 15);
+        
+        strokeWeight(1);
+        stroke(ACCENT_COLOR, menuAlpha * 0.6);
+        rect(menuX, menuY, 385, 455, 15);
+        
+        popStyle();
+    }
+    
+    private void drawTitle() {
+        pushStyle();
+        
+        // Title glow effect
+        textAlign(CENTER, CENTER);
+        textSize(56);
+        
+        // Outer glow
+        fill(TITLE_COLOR, menuAlpha * 0.3);
+        for (int i = 0; i < 3; i++) {
+            text("KART ATTACK", menuX, menuY - 180 + i);
+        }
+        
+        // Main title
+        fill(TITLE_COLOR, menuAlpha);
+        text("KART ATTACK", menuX, menuY - 180);
+        
+        // Subtitle with animation
+        textSize(16);
+        float pulseAlpha = map(sin(frameCount * 0.05), -1, 1, 100, 200);
+        fill(255, pulseAlpha);
+        text("SELECT YOUR MODE", menuX, menuY - 130);
+        
+        popStyle();
+    }
 
     private void drawCar() {
         pushMatrix();
-        translate(focusPos.x + 25, focusPos.y + 80, focusPos.z - 100);
+        translate(focusPos.x, focusPos.y, focusPos.z);
         rotateZ(PI);
-        rotateY(frameCount * 0.01f);
+        
+        // More dramatic bobbing animation
+        float bob = sin(frameCount * 0.02) * 5;
+        translate(0, bob, 0);
+        
+        rotateY(map(sin(frameCount * 0.01f), -1, 1, -PI/8, PI/8));
         shape(carShape);
         popMatrix();
     }
 
     public void handleMouseClick() {
-        if (isMouseOverButton(button2D)) {
-            gameMode = GameMode.MODE_2D;
-            startGame();
-        } else if (isMouseOverButton(button3D)) {
-            gameMode = GameMode.MODE_3D;
-            startGame();
+        for (MenuButton btn : buttons) {
+            if (btn.isHovered && btn.mode != null) {
+                btn.onClick();
+                gameMode = btn.mode;
+                startTransition();
+                return;
+            }
         }
     }
-
-    private boolean isMouseOverButton(PShape button) {
-        float x = mouseX - width/2;
-        float y = mouseY - height/2;
-        return (x > button.getVertex(0).x && x < button.getVertex(1).x &&
-                y > button.getVertex(0).y && y < button.getVertex(2).y);
+    
+    private void startTransition() {
+        isTransitioning = true;
+        transitionProgress = 0;
     }
 
     public void startGame() {
-        // On ré-initialise le terrain avec le bon mode
-        initGameObjects();
-        showMenu = false;
-        // Initialisation du countdown
-        isCountingDown = true;
-        raceStartTime = millis();
+        if (transitionProgress >= 1.0) {
+            initGameObjects();
+            showMenu = false;
+            isCountingDown = true;
+            raceStartTime = millis();
+        }
+    }
+    
+    // Easing function for smooth transitions
+    private float easeInOutCubic(float t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2;
+    }
+
+    // Inner class for menu buttons
+    class MenuButton {
+        float x, y, width, height;
+        String label;
+        int defaultColor, hoverColor, activeColor;
+        GameMode mode;
+        
+        // Animation states
+        boolean isHovered = false;
+        float currentScale = 1.0;
+        float targetScale = 1.0;
+        float glowIntensity = 0;
+        float hoverProgress = 0;
+        
+        MenuButton(float x, float y, float w, float h, String label, 
+                   int hoverCol, int defaultCol, int activeCol, GameMode mode) {
+            this.x = x;
+            this.y = y;
+            this.width = w;
+            this.height = h;
+            this.label = label;
+            this.defaultColor = defaultCol;
+            this.hoverColor = hoverCol;
+            this.activeColor = activeCol;
+            this.mode = mode;
+        }
+        
+        void update(float menuX, float menuY) {
+            // Check hover state
+            float btnX = menuX + x;
+            float btnY = menuY + y;
+            
+            boolean wasHovered = isHovered;
+            isHovered = isMouseOver(btnX, btnY);
+            
+            // Update hover animation
+            if (isHovered) {
+                hoverProgress = lerp(hoverProgress, 1.0, 0.15);
+                targetScale = 1.08;
+                glowIntensity = lerp(glowIntensity, 255, 0.1);
+            } else {
+                hoverProgress = lerp(hoverProgress, 0.0, 0.15);
+                targetScale = 1.0;
+                glowIntensity = lerp(glowIntensity, 0, 0.1);
+            }
+            
+            // Smooth scale animation
+            currentScale = lerp(currentScale, targetScale, 0.2);
+        }
+        
+        void draw() {
+            pushStyle();
+            pushMatrix();
+            
+            translate(menuX + x, menuY + y);
+            scale(currentScale);
+            
+            // Draw glow effect when hovered
+            if (glowIntensity > 5) {
+                noStroke();
+                fill(activeColor, glowIntensity * 0.3);
+                rectMode(CENTER);
+                rect(0, 0, width + 20, height + 20, 12);
+            }
+            
+            // Draw button background
+            rectMode(CENTER);
+            noStroke();
+            
+            // Interpolate color based on hover
+            int currentColor = lerpColor(defaultColor, hoverColor, hoverProgress);
+            fill(currentColor, menuAlpha);
+            rect(0, 0, width, height, 10);
+            
+            // Draw button border
+            strokeWeight(2);
+            stroke(255, menuAlpha * (0.3 + hoverProgress * 0.4));
+            noFill();
+            rect(0, 0, width, height, 10);
+            
+            // Draw racing stripe accent
+            if (isHovered) {
+                strokeWeight(4);
+                stroke(TITLE_COLOR, menuAlpha * 0.8);
+                line(-width/2 + 10, -height/2 + 5, width/2 - 10, -height/2 + 5);
+            }
+            
+            // Draw label
+            textAlign(CENTER, CENTER);
+            textSize(24);
+            fill(255, menuAlpha);
+            text(label, 0, 2);
+            
+            // Draw speed lines when hovered
+            if (isHovered) {
+                drawSpeedLines();
+            }
+            
+            popMatrix();
+            popStyle();
+        }
+        
+        void drawSpeedLines() {
+            stroke(255, menuAlpha * 0.4 * hoverProgress);
+            strokeWeight(2);
+            float lineY = height/2 - 10;
+            for (int i = 0; i < 3; i++) {
+                float offset = (frameCount * 3 + i * 20) % (width + 40) - width/2 - 20;
+                line(offset, lineY, offset + 15, lineY);
+            }
+        }
+        
+        boolean isMouseOver(float btnX, float btnY) {
+            return mouseX > btnX - width/2 && mouseX < btnX + width/2 &&
+                   mouseY > btnY - height/2 && mouseY < btnY + height/2;
+        }
+        
+        void onClick() {
+            // Punch animation
+            targetScale = 0.95;
+        }
     }
 }

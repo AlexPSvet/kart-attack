@@ -32,7 +32,7 @@ GameMode gameMode = GameMode.MODE_3D; // par défaut on lance en 3D
 
 boolean showMenu = true; // Affiche le menu au lancement
 
-static final int FRAME_RATE = 240;
+static final int FRAME_RATE = 120;
 
 void initGameObjects() {
     terrain = new Terrain(20000, 20000, 50, 0.015, 350, gameMode);
