@@ -5,7 +5,7 @@ class Environment {
     private PImage envTexNight;
     private PShape envDay;
     private PShape envNight;
-    private float length = 4000;
+    private float length = 300;
 
     public Environment() {
         envTexture = loadImage("ressources/desert.png");
@@ -114,12 +114,12 @@ class Environment {
         return env;
     }
 
-    public void draw(PVector posCam) {
+    public void draw(PVector cameraPos) {
         /* dessin des montagnes dans le fond */
         hint(DISABLE_DEPTH_TEST); // sinon on ne les voit pas
         pushMatrix();
         // on place l'environnement par rapport à la caméra
-        translate(posCam.x, posCam.y, posCam.z);
+        translate(cameraPos.x, cameraPos.y, cameraPos.z);
         if (isNight) {
             shape(envNight);
         } else {
@@ -149,8 +149,8 @@ class Environment {
         vertex(-size, size, 0, 0, 1);
         endShape();
         */
-
         popMatrix();
+        hint(ENABLE_DEPTH_TEST);
     }
 }
 
@@ -168,6 +168,11 @@ class Terrain {
     private PShape terrainShapeNight;
     private GameMode mode;
     
+    // Shaders du terrain
+    private PShader terrainShader;
+    private PVector sunDirection = new PVector(1, -1, 0.5);
+    private PVector moonOffset = new PVector(-800, -600, -400);
+    
     public Terrain() {
         cols = w / scl;
         rows = h / scl;
@@ -176,6 +181,9 @@ class Terrain {
         terrainShape = buildShape(groundTex, false);
         terrainShapeNight = buildShape(groundTex, true);
         cactus = loadShape("ressources/cactus/Cactus.obj");
+        terrainShader = loadShader("shaders/terrain/terrain.frag", "shaders/terrain/terrain.vert");
+
+        println("Terrain shader loaded: " + (terrainShader != null));
     }
     
     public Terrain(int width, int height, int scale, float noiseScale, float amplitude, GameMode mode) {
@@ -189,11 +197,16 @@ class Terrain {
         rows = h / scl;
         terrain = new float[cols][rows];
         generateTerrain();
+
         terrainShape = buildShape(groundTex, false);
         terrainShapeNight = buildShape(groundTex, true);
+
         cactus = loadShape("ressources/cactus/cactus.obj");
         cactus.scale(30);
         cactus.rotateZ(PI);
+
+        terrainShader = loadShader("ressources/shaders/terrain/terrain.frag", "ressources/shaders/terrain/terrain.vert");
+        println("Terrain shader loaded: " + (terrainShader != null));
     }
     
     // Generate terrain heights using Perlin noise
@@ -214,16 +227,15 @@ class Terrain {
     }
     
     // Build the PShape from terrain data
-    private PShape buildShape(PImage tex, boolean isNight) {
+    private PShape buildShape(PImage tex, boolean nightMode) {
         PShape terr = createShape(GROUP);
-        
         textureMode(NORMAL);
         
         for (int y = 0; y < rows - 1; y++) {
             PShape strip = createShape();
             strip.beginShape(TRIANGLE_STRIP);
             strip.texture(tex);
-            strip.noStroke(); // no Stroke
+            strip.noStroke();
             
             for (int x = 0; x < cols; x++) {
                 float x1 = x * scl - w/2;
@@ -234,13 +246,42 @@ class Terrain {
                 float v1 = map(y, 0, rows - 1, 0, 1);
                 float v2 = map(y + 1, 0, rows - 1, 0, 1);
                 
+                PVector normal1 = calculateNormal(x, y);
+                PVector normal2 = calculateNormal(x, y + 1);
+                
+                strip.normal(normal1.x, normal1.y, normal1.z);
                 strip.vertex(x1, terrain[x][y], z1, u, v1);
+                
+                strip.normal(normal2.x, normal2.y, normal2.z);
                 strip.vertex(x1, terrain[x][y+1], z2, u, v2);
             }
             strip.endShape();
             terr.addChild(strip);
         }
         return terr;
+    }
+
+    PVector calculateNormal(int x, int y) {
+        // Get heights of neighboring vertices
+        float hL = (x > 0) ? terrain[x-1][y] : terrain[x][y];        // Left
+        float hR = (x < cols-1) ? terrain[x+1][y] : terrain[x][y];   // Right
+        float hD = (y > 0) ? terrain[x][y-1] : terrain[x][y];        // Down
+        float hU = (y < rows-1) ? terrain[x][y+1] : terrain[x][y];   // Up
+        
+        // Calculate vectors along the surface
+        // Horizontal vector (left to right in X direction)
+        float dx = 2.0 * scl;  // Distance between left and right points
+        PVector vecX = new PVector(dx, hR - hL, 0);
+        
+        // Vertical vector (back to front in Z direction)
+        float dz = 2.0 * scl;  // Distance between down and up points
+        PVector vecZ = new PVector(0, hU - hD, dz);
+        
+        // Normal is the cross product of these two vectors
+        PVector normal = vecX.cross(vecZ);
+        normal.normalize();
+        
+        return normal;
     }
     
     public float getHeightAt2(float x, float z) {
@@ -280,13 +321,92 @@ class Terrain {
 
         return lerp(h0, h1, tz);
     }
+
+    private void setupTerrainShader() {
+        // Sun/Moon
+        sunDirection.normalize();
+        PVector moonPos = moonOffset;
+        
+        terrainShader.set("isNight", isNight);
+        terrainShader.set("sunDirection", sunDirection.x, sunDirection.y, sunDirection.z);
+        terrainShader.set("moonPosition", moonPos.x, moonPos.y, moonPos.z);
+        
+        // Headlights
+        if (joueur != null && isNight) {
+            terrainShader.set("headlightsOn", true);
+            
+            // Car position in world space
+            PVector carPos = joueur.getPos();
+            carPos.y += 75; // Ajustement pour que les phares soient légèrement au-dessus du sol
+            
+            // Car rotation (full 3D)
+            PVector carRot = joueur.getRotation();
+            
+            // Headlight positions (world space)
+            terrainShader.set("headlightPos1", carPos.x, carPos.y, carPos.z);
+            terrainShader.set("headlightPos2", carPos.x, carPos.y, carPos.z);
+            
+            // Direction rotates based on car rotation (world space, all 3 axes)
+            // Apply rotations in SAME ORDER as car rendering:
+            // rotateY(rotation.y + PI), rotateX(rotation.x + PI), rotateZ(rotation.z)
+            PVector localDir = new PVector(0, -0.2, 1);
+            PVector headlightDir = rotateDirection3D(localDir, carRot);
+            headlightDir.normalize();
+            
+            terrainShader.set("headlightDir", headlightDir.x, headlightDir.y, headlightDir.z);
+            terrainShader.set("headlightAngle", PI/4);
+            terrainShader.set("headlightConcentration", 10.0);
+        } else {
+            terrainShader.set("headlightsOn", false);
+        }
+    }
+
+    // Rotate direction through all 3 axes (matching car rotation order)
+    private PVector rotateDirection3D(PVector dir, PVector rotation) {
+        PVector result = dir.copy();
+        
+        // Apply rotations in same order as car rendering:
+        // 1. rotateY(rotation.y + PI)
+        // 2. rotateX(rotation.x + PI)
+        // 3. rotateZ(rotation.z)
+        
+        result = rotateY(result, rotation.y);
+        result = rotateX(result, rotation.x);
+        result = rotateZ(result, rotation.z);
+        
+        return result;
+    }
+
+    // Rotate vector around X axis
+    private PVector rotateX(PVector v, float angle) {
+        float y = v.y * cos(angle) - v.z * sin(angle);
+        float z = v.y * sin(angle) + v.z * cos(angle);
+        return new PVector(v.x, y, z);
+    }
+
+    // Rotate vector around Y axis
+    private PVector rotateY(PVector v, float angle) {
+        float x = v.x * cos(angle) + v.z * sin(angle);
+        float z = -v.x * sin(angle) + v.z * cos(angle);
+        return new PVector(x, v.y, z);
+    }
+
+    // Rotate vector around Z axis
+    private PVector rotateZ(PVector v, float angle) {
+        float x = v.x * cos(angle) - v.y * sin(angle);
+        float y = v.x * sin(angle) + v.y * cos(angle);
+        return new PVector(x, y, v.z);
+    }
     
     public void draw() {
+        setupTerrainShader();
+        shader(terrainShader);
         if (isNight) {
             shape(terrainShapeNight);
         } else {
             shape(terrainShape);
         }
+        resetShader();
         drawRandomCactus(nbCactus);
     }
 
