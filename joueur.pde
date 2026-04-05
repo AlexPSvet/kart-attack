@@ -35,7 +35,7 @@ class Joueur {
             this.points = track.getTrackPoints();
             model = loadShape("ressources/car/car.obj");
             model.rotateY(-PI/2); // orienter la voiture dans la bonne direction
-            model.translate(0, 0.6, 0); // ajuster la hauteur de la voiture
+            model.translate(0, 0.4, 0); // ajuster la hauteur de la voiture
             model.scale(20);
             position = points.get(0);
             displayPosition = position.copy();
@@ -64,7 +64,7 @@ class Joueur {
             /* Handled by shader now, but keeping this code if we want to add visual flare on top of the spotlights
             if (isNight) {
                 // phares blanc / jaune
-                ambientLight(50, 50, 40);
+                //ambientLight(50, 50, 40);
                 float r = 255, g = 250, b = 200;
                 
                 // Direction du faisceau (vers l'avant de la voiture)
@@ -78,7 +78,6 @@ class Joueur {
                 // Phare Droit
                 spotLight(r, g, b, 20, 35, 65, dirX, dirY, dirZ, angle, concentration);
 
-                // Rectangles pour simuler que les phares sont allumés
                 pushMatrix();
                 noStroke();
                 emissive(r, g, b); // auto illumination

@@ -427,47 +427,54 @@ class Terrain {
 /* Arche pour le départ avec les feux pour commencer la course */
 class Arche {
     PVector pos;
+    PVector dir;
     float rotation;
     float trackWidth;
     float ArcheHeight = 200;
     float thickness = 10;
 
-    Arche(PVector pos, float rotation, float trackWidth) {
-        this.pos = pos.copy();
-        this.rotation = rotation;
-        this.trackWidth = trackWidth;
+    Arche(Track track, int pointIndex) {
+        ArrayList<PVector> pts = track.getTrackPoints();
+        
+        // On s'assure de ne pas dépasser la taille de la liste avec un modulo
+        int targetIdx = pointIndex % pts.size();
+        this.pos = pts.get(targetIdx).copy();
+        this.trackWidth = track.getTrackWidth();
+        
+        // Pour la direction, on regarde un peu plus loin pour stabiliser l'orientation
+        int nextIdx = (targetIdx + 10) % pts.size(); 
+        PVector nextPos = pts.get(nextIdx);
+        
+        this.dir = PVector.sub(nextPos, pos).normalize();
+        this.rotation = atan2(dir.x, dir.z)+PI;
     }
 
     void draw() {
         pushMatrix();
+        // On s'aligne sur la piste
         noLights();
-        translate(pos.x, pos.y, pos.z);
+        translate(pos.x, pos.y - 5, pos.z); 
         rotateY(rotation);
 
-        // Dessin de la structure (Piliers et Traverse)
-        if (isNight) {
-            fill(30);
-        } else {
-            fill(60); 
-        }
+        fill(isNight ? 30 : 60);
         noStroke();
-        
-        // Pilier Gauche
+
+        // Pilier Gauche (on le fait descendre de 500 pour qu'il s'ancre dans le terrain)
         pushMatrix();
-        translate(-trackWidth/2 - 10, -ArcheHeight/2, 0);
-        box(thickness, ArcheHeight, thickness);
+        translate(-trackWidth/2 - 15, -ArcheHeight/2 + 200, 0); 
+        box(thickness, ArcheHeight + 400, thickness); 
         popMatrix();
 
         // Pilier Droit
         pushMatrix();
-        translate(trackWidth/2 + 10, -ArcheHeight/2, 0);
-        box(thickness, ArcheHeight, thickness);
+        translate(trackWidth/2 + 15, -ArcheHeight/2 + 200, 0);
+        box(thickness, ArcheHeight + 400, thickness);
         popMatrix();
 
         // Traverse haute
         pushMatrix();
         translate(0, -ArcheHeight, 0);
-        box(trackWidth + 40, thickness, thickness);
+        box(trackWidth + 60, thickness, thickness);
         popMatrix();
 
         popMatrix();
@@ -552,11 +559,11 @@ class Arche {
         int numSquaresX = 20;     // Nombre de carrés sur la largeur
         float sqW = lineLength / numSquaresX;
         float sqH = lineDepth / 2; // On fait 2 rangées de carrés
-        float trackSurfaceY = this.pos.y - 8;
+        float trackSurfaceY = this.pos.y - 0.5; // -0.5 pour être au dessus de la piste
 
         pushMatrix();
-        // On se place à l'arche, légèrement au-dessus du sol pour éviter le bug visuel
-        translate(this.pos.x, trackSurfaceY, this.pos.z);
+        // On applique le même décalage Y que dans track.draw() pour être pile dessus
+        translate(this.pos.x, trackSurfaceY, this.pos.z); 
         rotateY(this.rotation);
 
         noStroke();

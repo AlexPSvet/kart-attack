@@ -77,7 +77,7 @@ class Track {
             - QUADS c'est deux triangles en réalité, donc même si c'est que quatre points à donner, le découpage
               interne (très probablement arbitraire) fait par la machine peut être étrange en 3D.
     * version de build_trackShape() avec curvePoint permettant d'éviter un effet d'escalier */
-    public PShape build_trackShape2(PImage tex) {
+    public PShape build_trackShape(PImage tex) {
         int n = points.size();
         PVector vec_sky = new PVector(0, 1, 0);
 
@@ -135,7 +135,7 @@ class Track {
 
                     float vTex = (i + tt) * trackTexWide;
 
-                    PVector normalVect = perp.cross(dir).normalize();
+                    PVector normalVect = dir.cross(perp).normalize();
                     trackShape.normal(normalVect.x, normalVect.y, normalVect.z);
                     trackShape.vertex(vLeft.x, vLeft.y, vLeft.z, 0, vTex);
                     trackShape.vertex(vRight.x, vRight.y, vRight.z, 1, vTex);
@@ -148,7 +148,7 @@ class Track {
     }
 
     /* version avec courbe de bezier */
-    public PShape build_trackShape(PImage tex) {
+    public PShape build_trackShape2(PImage tex) {
         int n = points.size();
         PVector vec_sky = new PVector(0, 1, 0);
 
@@ -202,7 +202,7 @@ class Track {
 
                 float vTex = (i/3.0f + t) * trackTexWide;
 
-                PVector normalVect = perp.cross(dir).normalize();
+                PVector normalVect = dir.cross(perp).normalize();
                 trackShape.normal(normalVect.x, normalVect.y, normalVect.z);
                 trackShape.vertex(vLeft.x, vLeft.y, vLeft.z, 0, vTex);
                 trackShape.vertex(vRight.x, vRight.y, vRight.z, 1, vTex);
@@ -215,14 +215,13 @@ class Track {
     }
 
     public void draw() {
-        pushMatrix();
-        translate(0, -5, 0);
+        //pushMatrix();
         if (isNight) {
             shape(trackShapeNight);
         } else {
             shape(trackShapeDay);
         }
-        popMatrix();
+        //popMatrix();
     }
     
     public ArrayList<PVector> getTrackPoints() {
@@ -394,6 +393,49 @@ ArrayList<PVector> build1stTrack() {
     points.add(new PVector(-300, 0, 200));
     points.add(new PVector(0,0,0));
 
+    for (PVector p : points) {
+        p.mult(4);
+    }
+
+    return points;
+}
+
+ArrayList<PVector> build1stTrackcurvePoint() {
+    ArrayList<PVector> points = new ArrayList<PVector>();
+    
+    points.add(new PVector(0, 0, 0));
+    points.add(new PVector(450, 0, -200));
+    points.add(new PVector(650, 0, -600)); 
+    
+    points.add(new PVector(1000, 0, -750));
+    points.add(new PVector(1150, 0, -850)); 
+    points.add(new PVector(1000, 0, -1100));
+    
+    points.add(new PVector(300, 0, -1600));
+    
+    points.add(new PVector(-100, 0, -2200)); 
+    points.add(new PVector(-250, 0, -2450)); 
+    points.add(new PVector(-400, 0, -2200)); 
+
+    points.add(new PVector(-350, 0, -1700));
+    points.add(new PVector(-600, 0, 0));
+
+    points.add(new PVector(-900, 0, 350));
+    points.add(new PVector(-1400, 0, 800)); 
+    points.add(new PVector(-1200, 0, 1300));
+    points.add(new PVector(-700, 0, 1200));
+    
+    points.add(new PVector(200, 0, 900));
+    points.add(new PVector(1050, 0, -250));
+    points.add(new PVector(600, 0, 0));
+
+    points.add(new PVector(-350, 0, 650));
+    points.add(new PVector(-1000, 0, 850));
+    points.add(new PVector(-850, 0, 600));
+
+    points.add(new PVector(-300, 0, 200));
+
+    // Mise à l'échelle
     for (PVector p : points) {
         p.mult(4);
     }
