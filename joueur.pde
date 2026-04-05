@@ -61,6 +61,7 @@ class Joueur {
             rotateZ(rotation.z);
 
             // Phares
+            /* Handled by shader now, but keeping this code if we want to add visual flare on top of the spotlights
             if (isNight) {
                 // phares blanc / jaune
                 ambientLight(50, 50, 40);
@@ -84,10 +85,12 @@ class Joueur {
 
                 popMatrix();
             } else {
-                emissive(0, 0, 0); // Désactiver l'auto-illumination le jour
+                // lumière blanche plus douce pour le jour
+                ambientLight(150, 150, 140);
             }
             specular(255);
             shininess(20);
+            */
             shape(model);
             popMatrix();
         }
@@ -275,6 +278,10 @@ class Joueur {
             return position;
         }
 
+        public PVector getDisplayPosition() {
+            return displayPosition;
+        }
+
         public void setPosition(float x, float z) {
             position.x = x;
             position.z = z;
@@ -396,8 +403,23 @@ class Joueur {
         distance = constrain(distance, 100, 1000);
     }
 
+    public Voiture getCar() {
+        return car;
+    }
+
+    public PVector getPos() {
+        return car.position.copy();
+    }
+    
+    public PVector getDisplayPos() {
+        return car.displayPosition.copy();
+    }
+    
     public PVector getCam() {
-        PVector posCar = car.getPosition();
-        return new PVector (posCamera.x + posCar.x, posCamera.y + posCar.y, posCamera.z + posCar.z);
+        return posCamera.copy();
+    }
+    
+    public PVector getRotation() {
+        return car.rotation.copy();
     }
 }

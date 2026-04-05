@@ -80,7 +80,7 @@ void draw() {
     } 
 
     // on dessine l'environnement
-    env.draw(joueur.getCam());
+    env.draw(joueur.getDisplayPos());
     // Joueur et caméra
     joueur.draw();
     bot.draw();
