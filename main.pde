@@ -65,7 +65,7 @@ void setup() {
     // size(1200, 800, P3D);
     fullScreen(P3D);
     frameRate(FRAME_RATE);
-    fogShader = loadShader("fog.frag", "fog.vert");
+    fogShader = loadShader("ressources/shaders/fog/fog.frag", "ressources/shaders/fog/fog.vert");
 
     // pts = buildCircularTrack(500, 30);
     pts = build1stTrackcurvePoint();
@@ -115,8 +115,6 @@ void draw() {
         resetShader(); 
     }
 
-    
-    
     // on dessine l'environnement
     env.draw(joueur.getCam());
    
