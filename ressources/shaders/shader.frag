@@ -79,7 +79,7 @@ void main() {
         baseColor = desertColor * texColor.rgb;
         
     } else {
-        // We use the texture color for ohter materials
+        // We use the texture color for other materials
         baseColor = texColor.rgb;
     }
     
@@ -88,7 +88,7 @@ void main() {
     // ===== AMBIENT LIGHT (material-dependent) =====
     float ambientStrength;
     if (materialType == MATERIAL_CAR) {
-        ambientStrength = isNight ? 0.4 : 0.9;  // Cars more visible
+        ambientStrength = isNight ? 0.7 : 0.9;  // Cars more visible
     } else {
         ambientStrength = isNight ? 0.15 : 0.8;
     }

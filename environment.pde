@@ -5,7 +5,7 @@ class Environment {
     private PImage envTexNight;
     private PShape envDay;
     private PShape envNight;
-    private float length = 300;
+    private float length = 40000;
 
     public Environment() {
         envTexture = loadImage("ressources/desert.png");
@@ -116,26 +116,22 @@ class Environment {
 
     public void draw(PVector cameraPos) {
         /* dessin des montagnes dans le fond */
-        hint(DISABLE_DEPTH_TEST); // sinon on ne les voit pas
         pushMatrix();
         // on place l'environnement par rapport à la caméra
-        translate(cameraPos.x, cameraPos.y, cameraPos.z);
         if (isNight) {
             shape(envNight);
         } else {
             shape(envDay);
         }
         popMatrix();
-        hint(ENABLE_DEPTH_TEST);
 
         /* dessin du sol physique */
+        /*
         pushMatrix();
         rotateX(HALF_PI);
         noStroke();
         textureMode(NORMAL);
         float size = 10000; // taille du sol physique
-        
-        /*
         beginShape();
         texture(groundTex);
         if (isNight) {
@@ -149,8 +145,6 @@ class Environment {
         vertex(-size, size, 0, 0, 1);
         endShape();
         */
-        popMatrix();
-        hint(ENABLE_DEPTH_TEST);
     }
 }
 
