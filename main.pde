@@ -35,7 +35,7 @@ GameMode gameMode = GameMode.MODE_3D; // par défaut on lance en 3D
 
 boolean showMenu = true; // Affiche le menu au lancement
 
-static final int FRAME_RATE = 120;
+static final int FRAME_RATE = 60;
 
 void initGameObjects() {
     env = new Environment();
@@ -76,6 +76,12 @@ void setup() {
 }
 
 void draw() {
+    background(255);
+
+    if (showMenu) {
+        menu.draw();
+        return;
+    }
 
     if (fog) {
         if (isNight) {
@@ -86,12 +92,6 @@ void draw() {
     } else {
         if (isNight) background(0); // Nuit classique
         else background(255);       // Jour classique
-    }
-    //background(255);
-
-    if (showMenu) {
-        menu.draw();
-        return;
     }
 
     if (fog) {

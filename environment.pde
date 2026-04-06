@@ -337,7 +337,6 @@ class Terrain {
             
             // Car position in world space
             PVector carPos = joueur.getPos();
-            carPos.y += 75; // Ajustement pour que les phares soient légèrement au-dessus du sol
             
             // Car rotation (full 3D)
             PVector carRot = joueur.getRotation();
