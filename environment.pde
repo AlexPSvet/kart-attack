@@ -168,11 +168,6 @@ class Terrain {
     private PShape terrainShapeNight;
     private GameMode mode;
     
-    // Shaders du terrain
-    private PShader terrainShader;
-    private PVector sunDirection = new PVector(1, -1, 0.5);
-    private PVector moonOffset = new PVector(-800, -600, -400);
-    
     public Terrain() {
         cols = w / scl;
         rows = h / scl;
@@ -181,9 +176,6 @@ class Terrain {
         terrainShape = buildShape(groundTex, false);
         terrainShapeNight = buildShape(groundTex, true);
         cactus = loadShape("ressources/cactus/Cactus.obj");
-        terrainShader = loadShader("shaders/terrain/terrain.frag", "shaders/terrain/terrain.vert");
-
-        println("Terrain shader loaded: " + (terrainShader != null));
     }
     
     public Terrain(int width, int height, int scale, float noiseScale, float amplitude, GameMode mode) {
@@ -204,9 +196,6 @@ class Terrain {
         cactus = loadShape("ressources/cactus/cactus.obj");
         cactus.scale(30);
         cactus.rotateZ(PI);
-
-        terrainShader = loadShader("ressources/shaders/terrain/terrain.frag", "ressources/shaders/terrain/terrain.vert");
-        println("Terrain shader loaded: " + (terrainShader != null));
     }
     
     // Generate terrain heights using Perlin noise
@@ -322,44 +311,6 @@ class Terrain {
         return lerp(h0, h1, tz);
     }
 
-    private void setupTerrainShader() {
-        // Sun/Moon
-        sunDirection.normalize();
-        PVector moonPos = moonOffset;
-        
-        terrainShader.set("isNight", isNight);
-        terrainShader.set("sunDirection", sunDirection.x, sunDirection.y, sunDirection.z);
-        terrainShader.set("moonPosition", moonPos.x, moonPos.y, moonPos.z);
-        
-        // Headlights
-        if (joueur != null && isNight) {
-            terrainShader.set("headlightsOn", true);
-            
-            // Car position in world space
-            PVector carPos = joueur.getPos();
-            
-            // Car rotation (full 3D)
-            PVector carRot = joueur.getRotation();
-            
-            // Headlight positions (world space)
-            terrainShader.set("headlightPos1", carPos.x, carPos.y, carPos.z);
-            terrainShader.set("headlightPos2", carPos.x, carPos.y, carPos.z);
-            
-            // Direction rotates based on car rotation (world space, all 3 axes)
-            // Apply rotations in SAME ORDER as car rendering:
-            // rotateY(rotation.y + PI), rotateX(rotation.x + PI), rotateZ(rotation.z)
-            PVector localDir = new PVector(0, -0.2, 1);
-            PVector headlightDir = rotateDirection3D(localDir, carRot);
-            headlightDir.normalize();
-            
-            terrainShader.set("headlightDir", headlightDir.x, headlightDir.y, headlightDir.z);
-            terrainShader.set("headlightAngle", PI/4);
-            terrainShader.set("headlightConcentration", 10.0);
-        } else {
-            terrainShader.set("headlightsOn", false);
-        }
-    }
-
     // Rotate direction through all 3 axes (matching car rotation order)
     private PVector rotateDirection3D(PVector dir, PVector rotation) {
         PVector result = dir.copy();
@@ -398,15 +349,14 @@ class Terrain {
     }
     
     public void draw() {
-        setupTerrainShader();
-        shader(terrainShader);
+        shader.setup(0);
         if (isNight) {
             shape(terrainShapeNight);
         } else {
             shape(terrainShape);
         }
-        resetShader();
         drawRandomCactus(nbCactus);
+        resetShader();
     }
 
     private void drawRandomCactus(int amount) {

@@ -30,8 +30,9 @@ enum GameMode {
   MODE_2D,
   MODE_3D
 }
-
 GameMode gameMode = GameMode.MODE_3D; // par défaut on lance en 3D
+
+Shader shader;
 
 boolean showMenu = true; // Affiche le menu au lancement
 
@@ -59,6 +60,8 @@ void initGameObjects() {
     startArche = new Arche(track, 50);
     joueur = new Joueur(track, false);
     bot = new Joueur(track, true);
+
+    shader = new Shader();
 }
 
 void setup() {
@@ -118,6 +121,8 @@ void draw() {
     // on dessine l'environnement
     env.draw(joueur.getCam());
    
+    joueur.draw();
+    bot.draw();
     
     // terrain
     terrain.draw();
@@ -128,8 +133,6 @@ void draw() {
     if (fog) {
         fogShader.set("useTextureOnly", 1);
     }
-    joueur.draw();
-    bot.draw();
 
     // arche et ligne de départ
     startArche.draw();

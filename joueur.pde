@@ -90,7 +90,9 @@ class Joueur {
             specular(255);
             shininess(20);
             */
+            // shader.setup(2);
             shape(model);
+            // resetShader();
             popMatrix();
         }
 

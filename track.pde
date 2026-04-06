@@ -88,7 +88,7 @@ class Track {
         textureWrap(REPEAT);
         trackShape.textureMode(NORMAL);
 
-        int subDivisions = 3; // sous-divisions pour lisser encore plus
+        int subDivisions = 3;
 
         for (int i = 0; i < n; i++) {
             PVector p0 = points.get((n+i-1) % n);
@@ -99,18 +99,15 @@ class Track {
             for (int s = 0; s < segments; s++) {
                 float t = s / (float)segments;
 
-                // sous-divisions
                 for (int ss = 0; ss < subDivisions; ss++) {
                     float tt = t + ss / (float)(segments * subDivisions);
                     float x = curvePoint(p0.x, p1.x, p2.x, p3.x, tt);
                     float y = curvePoint(p0.y, p1.y, p2.y, p3.y, tt);
                     float z = curvePoint(p0.z, p1.z, p2.z, p3.z, tt);
 
-                    // Ajuster la hauteur par rapport au terrain
                     if (terrain != null) {
                         float terrainHeight = terrain.getHeightAt(x, z);
                         float targetY = terrainHeight + heightOffset;
-                        // Lissage avec le point précédent pour éviter l'effet escalier
                         if (!trackPoints.isEmpty()) {
                             y = lerp(trackPoints.get(trackPoints.size() - 1).y, targetY, 0.5f);
                         } else {
@@ -121,21 +118,32 @@ class Track {
                     PVector pos = new PVector(x, y, z);
                     trackPoints.add(pos);
 
-                    // Vecteur directeur
+                    // Tangent vector (forward direction)
                     float dirx = curveTangent(p0.x, p1.x, p2.x, p3.x, tt);
                     float diry = curveTangent(p0.y, p1.y, p2.y, p3.y, tt);
                     float dirz = curveTangent(p0.z, p1.z, p2.z, p3.z, tt);
-                    PVector dir = new PVector(dirx, diry, dirz).normalize();
+                    PVector tangent = new PVector(dirx, diry, dirz).normalize();
 
-                    // vecteur perpendiculaire pour la largeur
-                    PVector perp = dir.cross(vec_sky).normalize().mult(trackWidth / 2.0f);
+                    // Perpendicular vector (lateral direction - left to right)
+                    PVector perp = tangent.cross(vec_sky).normalize().mult(trackWidth / 2.0f);
 
                     PVector vLeft = PVector.add(pos, perp);
                     PVector vRight = PVector.sub(pos, perp);
 
                     float vTex = (i + tt) * trackTexWide;
 
-                    PVector normalVect = dir.cross(perp).normalize();
+                    // ===== CORRECT NORMAL CALCULATION =====
+                    // Normal = perpendicular cross tangent (points upward)
+                    // We want: perp × tangent (right-hand rule gives upward normal)
+                    PVector normalVect = perp.copy().normalize().cross(tangent).normalize();
+                    
+                    // OR simpler: use the binormal (perpendicular to both tangent and lateral)
+                    // PVector normalVect = tangent.cross(perp.copy().normalize()).normalize();
+                    // Then flip if pointing down:
+                    if (normalVect.y < 0) {
+                        normalVect.mult(-1);
+                    }
+
                     trackShape.normal(normalVect.x, normalVect.y, normalVect.z);
                     trackShape.vertex(vLeft.x, vLeft.y, vLeft.z, 0, vTex);
                     trackShape.vertex(vRight.x, vRight.y, vRight.z, 1, vTex);
@@ -215,13 +223,15 @@ class Track {
     }
 
     public void draw() {
-        //pushMatrix();
+        pushMatrix();
+        shader.setup(1);
         if (isNight) {
             shape(trackShapeNight);
         } else {
             shape(trackShapeDay);
         }
-        //popMatrix();
+        resetShader();
+        popMatrix();
     }
     
     public ArrayList<PVector> getTrackPoints() {
