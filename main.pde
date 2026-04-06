@@ -3,6 +3,7 @@ Joueur bot;
 Environment env;
 Terrain terrain;
 Arche startArche;
+TribunesManager tribunes;
 Track track;
 Menu menu;
 MiniMap miniMap;
@@ -59,6 +60,7 @@ void initGameObjects() {
     startArche = new Arche(track, 50);
     joueur = new Joueur(track, false);
     bot = new Joueur(track, true);
+    tribunes = new TribunesManager(track, terrain, 10, 350);
 }
 
 void setup() {
@@ -121,6 +123,7 @@ void draw() {
     
     // terrain
     terrain.draw();
+    tribunes.draw();
     //resetShader();
     // route 
     track.draw();
