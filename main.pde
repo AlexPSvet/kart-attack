@@ -35,7 +35,7 @@ GameMode gameMode = GameMode.MODE_3D; // par défaut on lance en 3D
 
 boolean showMenu = true; // Affiche le menu au lancement
 
-static final int FRAME_RATE = 60;
+static final int FRAME_RATE = 240;
 
 void initGameObjects() {
     env = new Environment();
@@ -74,8 +74,6 @@ void setup() {
     //env = new Environment();
 
     menu = new Menu(new PVector(100, 0, 100), new PVector(0, 0, 0));
-
-    delay(1000);
 }
 
 void draw() {
