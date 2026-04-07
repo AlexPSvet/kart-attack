@@ -44,7 +44,7 @@ void initGameObjects() {
     track = new Track(pts, 250, terrain);
     PVector startPos = track.getTrackPoints().get(0).copy();
     PVector nextPos = track.getTrackPoints().get(1);
-    
+
     // Calcul de la direction de la piste (Vecteur avant)
     PVector direction = PVector.sub(nextPos, startPos);
     direction.normalize();
@@ -64,12 +64,12 @@ void initGameObjects() {
 }
 
 void setup() {
-    // size(1200, 800, P3D);
-    fullScreen(P3D);
+    size(1200, 800, P3D);
+    // fullScreen(P3D);
     frameRate(FRAME_RATE);
 
     // pts = buildCircularTrack(500, 30);
-    pts = build1stTrackcurvePoint();
+    pts = build1stTrack();
     // Create terrain first so track can follow it
     //env = new Environment();
 

@@ -77,7 +77,7 @@ class Track {
             - QUADS c'est deux triangles en réalité, donc même si c'est que quatre points à donner, le découpage
               interne (très probablement arbitraire) fait par la machine peut être étrange en 3D.
     * version de build_trackShape() avec curvePoint permettant d'éviter un effet d'escalier */
-    public PShape build_trackShape(PImage tex) {
+    public PShape build_trackShape2(PImage tex) {
         int n = points.size();
         PVector vec_sky = new PVector(0, 1, 0);
 
@@ -156,7 +156,7 @@ class Track {
     }
 
     /* version avec courbe de bezier */
-    public PShape build_trackShape2(PImage tex) {
+    public PShape build_trackShape(PImage tex) {
         int n = points.size();
         PVector vec_sky = new PVector(0, 1, 0);
 
