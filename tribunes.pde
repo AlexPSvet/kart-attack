@@ -11,10 +11,13 @@ class Tribune {
     PShape tribuneShape; // Forme 3D globale de la tribune
     PImage tex; // Texture pour les gradins
 
+    PVector PointForShaders;
+
     Terrain terrain; // Référence au terrain pour ajuster les murs et position
 
     Tribune(Track track, Terrain terrain, int index, float offsetDist) {
         this.terrain = terrain;
+        PointForShaders = new PVector();
 
         PVector[] frame = track.getFrameAt(index);
 
@@ -158,7 +161,6 @@ class Tribune {
         roof.beginShape(QUADS);
         roof.fill(60);
         roof.noStroke();
-
         // Le toit part légèrement plus bas et remonte vers l'avant
         roof.vertex(-width/2, roofFrontY, 20);   // avant gauche
         roof.vertex(width/2, roofFrontY, 20);    // avant droite
@@ -167,7 +169,6 @@ class Tribune {
 
         roof.endShape();
         group.addChild(roof);
-
         // Piliers pour le toit
         for (int i = -1; i <= 1; i += 2) {
             PShape pillar = 
@@ -225,9 +226,15 @@ class Tribune {
                 float size = 20 + abs(sin(j * 3.1 + i)) * 4;
 
                 box(12, size, 12);
-
                 // On revient au repère du gradin pour la prochaine personne
                 popMatrix();
+                if (i == steps-1 && j == peoplePerRow/2) {
+                    /*pushMatrix();
+                    translate(0, baseY-20, z+200);
+                    sphere(20);
+                    popMatrix();*/
+                    PointForShaders.set(0.0, baseY-20, z+200);
+                }
             }
         }
 
@@ -254,6 +261,7 @@ class Tribune {
 
 class TribunesManager {
     ArrayList<Tribune> tribunes = new ArrayList<Tribune>();
+    ArrayList<PVector> PointsForShaders = new ArrayList<PVector>();
 
     /**
      * Constructeur du gestionnaire de tribunes
@@ -281,6 +289,7 @@ class TribunesManager {
     void draw() {
         shader.setup(3);
         for (Tribune t : tribunes) {
+            PointsForShaders.add(t.PointForShaders);
             t.draw();
         }
         resetShader();
