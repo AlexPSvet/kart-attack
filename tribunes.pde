@@ -96,12 +96,32 @@ class Tribune {
             step.texture(tex);
             step.noStroke();
 
+
+            PVector frontUp1 = new PVector(-width/2, y, z);
+            PVector backUp1 = new PVector(width/2, y, z-stepD);
+            PVector fst_for_normal = backUp1.sub(frontUp1);
+            PVector frontUp2 = new PVector(width/2, y, z);
+            PVector backUp2 = new PVector(-width/2, y, z - stepD);
+            PVector snd_for_normal = backUp2.sub(frontUp2);
+            
+            PVector normal1 = fst_for_normal.cross(snd_for_normal).normalize();
+            
+            step.normal(normal1.x, normal1.y, normal1.z);
             // dessus
             step.vertex(-width/2, y, z, 0, 0);
             step.vertex(width/2, y, z, 1, 0);
             step.vertex(width/2, y, z - stepD, 1, 1);
             step.vertex(-width/2, y, z - stepD, 0, 1);
 
+            frontUp1.set(-width/2, y, z);
+            backUp1.set(width/2, y, z-stepH);
+            fst_for_normal = backUp1.sub(frontUp1);
+            frontUp2.set(width/2, y, z);
+            backUp2.set(-width/2, y, z - stepH);
+            snd_for_normal = backUp2.sub(frontUp2);
+
+            PVector normal2 = fst_for_normal.cross(snd_for_normal).normalize();
+            step.normal(normal2.x, normal2.y, normal2.z);
             // face avant
             step.vertex(-width/2, y, z, 0, 0);
             step.vertex(width/2, y, z, 1, 0);

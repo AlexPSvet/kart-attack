@@ -210,7 +210,10 @@ class Track {
 
                 float vTex = (i/3.0f + t) * trackTexWide;
 
-                PVector normalVect = dir.cross(perp).normalize();
+                PVector normalVect = perp.copy().normalize().cross(dir).normalize();
+                if (normalVect.y < 0) {
+                    normalVect.mult(-1);
+                }
                 trackShape.normal(normalVect.x, normalVect.y, normalVect.z);
                 trackShape.vertex(vLeft.x, vLeft.y, vLeft.z, 0, vTex);
                 trackShape.vertex(vRight.x, vRight.y, vRight.z, 1, vTex);
