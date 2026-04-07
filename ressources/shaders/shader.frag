@@ -41,6 +41,12 @@ const vec3 SUN_COLOR = vec3(1.0, 0.95, 0.8);
 const vec3 MOON_COLOR = vec3(0.6, 0.7, 0.9);
 const vec3 HEADLIGHT_COLOR = vec3(1.0, 0.95, 0.85);
 
+// Fog settings
+const vec3 FOG_DAY_COLOR = vec3(0.85, 0.88, 0.92);    // Light blue-ish haze
+const vec3 FOG_NIGHT_COLOR = vec3(0.02, 0.02, 0.08);  // Very dark blue
+const float FOG_DENSITY_DAY = 0.0001;  // Adjust this for more/less fog
+const float FOG_DENSITY_NIGHT = 0.00015;  // Adjust this for more/less fog
+
 float calculateSpotlight(vec3 lightPos, vec3 lightDir, vec3 surfacePos, vec3 surfaceNormal) {
     vec3 toLight = lightPos - surfacePos;
     float distance = length(toLight);
@@ -127,6 +133,18 @@ void main() {
         float intensity = calculateSpotlight(car2Pos, car2Dir, worldPos, normal);
         finalColor += baseColor * HEADLIGHT_COLOR * intensity * 3.0;
     }
+    
+    // Calculate fog relative to car1 position
+    float distanceToCar1 = length(worldPos - car1Pos);
+    float fogDensity = isNight ? FOG_DENSITY_NIGHT : FOG_DENSITY_DAY;
+    float fogFactor = 1.0 - exp(-fogDensity * distanceToCar1);
+    fogFactor = clamp(fogFactor, 0.0, 1.0);
+    
+    // Choose fog color based on time of day
+    vec3 fogColor = isNight ? FOG_NIGHT_COLOR : FOG_DAY_COLOR;
+    
+    // Mix final color with fog
+    finalColor = mix(finalColor, fogColor, fogFactor);
     
     gl_FragColor = vec4(finalColor, texColor.a);
 }
