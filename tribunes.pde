@@ -11,6 +11,8 @@ class Tribune {
     PShape tribuneShape; // Forme 3D globale de la tribune
     PImage tex; // Texture pour les gradins
 
+    int[] pplPerRowList;
+
     PVector PointForShaders;
 
     Terrain terrain; // Référence au terrain pour ajuster les murs et position
@@ -46,6 +48,7 @@ class Tribune {
 
         // Génération de la texture et construction des tribunes
         tex = generateTexture(256, 256);
+        loadCrowdAnimated();
         tribuneShape = buildTribune();
     }
 
@@ -210,6 +213,14 @@ class Tribune {
         return group;
     }
 
+    private void loadCrowdAnimated() {
+        pplPerRowList = new int[steps];
+        for (int i = 0; i < steps; i++) {
+            int peoplePerRow = (int)random(10, 26);
+            pplPerRowList[i] = peoplePerRow;
+        }
+    }
+
     // Anime le public avec un léger mouvement vertical pour simuler de la vie 
     void drawCrowdAnimated() {
         // Hauteur et profondeur d'un gradin
@@ -223,7 +234,7 @@ class Tribune {
 
         for (int i = 0; i < steps; i++) {
             // nombre aléatoire par rangée
-            int peoplePerRow = (int)random(10, 26);
+            int peoplePerRow = pplPerRowList[i];
 
             // Position de base en hauteur et profondeur pour cette rangée
             float baseY = -i * stepH - 10;
