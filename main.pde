@@ -155,7 +155,7 @@ void keyPressed() {
     if (key == 'c') {
         cameraMode = (cameraMode + 1) % 3;
     }
-    if (key == BACKSPACE && !isNight) {
+    if (key == BACKSPACE) {
         menu.resetGame();
         showMenu = true;
     }

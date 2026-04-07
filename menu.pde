@@ -4,6 +4,7 @@ class Menu {
 
     private PShape mapShape;
     private PShape carShape;
+    private PShape freddy;
     
     // Menu buttons
     private ArrayList<MenuButton> buttons;
@@ -30,6 +31,8 @@ class Menu {
         carShape.scale(60);
         mapShape = loadShape("ressources/garage/Garage.obj");
         mapShape.scale(70);
+        freddy = loadShape("ressources/freddy/freddy.obj");
+        freddy.scale(50);
         setupMenu();
     }
 
@@ -202,6 +205,12 @@ class Menu {
         
         rotateY(map(sin(frameCount * 0.01f), -1, 1, -PI/8, PI/8));
         shape(carShape);
+        popMatrix();
+
+        pushMatrix();
+        rotateZ(PI);
+        translate(-150, 150, -150);
+        shape(freddy);
         popMatrix();
     }
 
