@@ -237,6 +237,21 @@ class Track {
     public ArrayList<PVector> getTrackPoints() {
         return trackPoints;
     }
+
+    public PVector[] getFrameAt(int index) {
+        int n = trackPoints.size();
+
+        PVector p = trackPoints.get(index % n);
+        PVector next = trackPoints.get((index + 1) % n);
+
+        // direction de la route
+        PVector dir = PVector.sub(next, p).normalize();
+
+        // vecteur perpendiculaire (droite/gauche)
+        PVector normal = dir.cross(new PVector(0, 1, 0)).normalize();
+
+        return new PVector[]{p, dir, normal};
+    }
 }
 
 /** pour les tests de construction de circuit

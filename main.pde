@@ -3,11 +3,12 @@ Joueur bot;
 Environment env;
 Terrain terrain;
 Arche startArche;
+TribunesManager tribunes;
 Track track;
 Menu menu;
 MiniMap miniMap;
 ArrayList<PVector> pts;
-PShader fogShader;
+Shader shader
 
 boolean forward, backward, left, right, drift; // Movement direction variables
 boolean isNight; // mode nuit
@@ -31,8 +32,6 @@ enum GameMode {
   MODE_3D
 }
 GameMode gameMode = GameMode.MODE_3D; // par défaut on lance en 3D
-
-Shader shader;
 
 boolean showMenu = true; // Affiche le menu au lancement
 
@@ -60,8 +59,8 @@ void initGameObjects() {
     startArche = new Arche(track, 50);
     joueur = new Joueur(track, false);
     bot = new Joueur(track, true);
-
     shader = new Shader();
+    tribunes = new TribunesManager(track, terrain, 10, 350);
 }
 
 void setup() {
@@ -126,6 +125,7 @@ void draw() {
     
     // terrain
     terrain.draw();
+    tribunes.draw();
     //resetShader();
     // route 
     track.draw();
