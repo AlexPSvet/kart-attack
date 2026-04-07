@@ -39,7 +39,7 @@ static final int FRAME_RATE = 240;
 
 void initGameObjects() {
     env = new Environment();
-    terrain = new Terrain(20000, 20000, 50, 0.015, 350, gameMode);
+    terrain = new Terrain(25000, 25000, 50, 0.015, 350, gameMode);
     miniMap = new MiniMap(terrain, 200, 10);
     track = new Track(pts, 250, terrain);
     PVector startPos = track.getTrackPoints().get(0).copy();
@@ -96,7 +96,7 @@ void draw() {
     }
 
     // on dessine l'environnement
-    env.draw(joueur.getCam());
+    env.draw(joueur.getPos());
    
     joueur.draw();
     bot.draw();

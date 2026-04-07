@@ -2,71 +2,80 @@
 precision mediump float;
 #endif
 
-// Material types (enum)
-const int MATERIAL_DESERT = 0;
-const int MATERIAL_TRACK = 1;
-const int MATERIAL_CAR = 2;
-const int MATERIAL_TRIBUNE = 3;
-
-uniform sampler2D texture;
-uniform bool isNight;
-uniform int materialType;
-
-// Celestial body
-uniform vec3 celestialPos;
-
-// Car 1 headlights
-uniform bool car1On;
-uniform vec3 car1Pos;
-uniform vec3 car1LeftDir;
-uniform vec3 car1RightDir;
-
-// Car 2 headlights
-uniform bool car2On;
-uniform vec3 car2Pos;
-uniform vec3 car2LeftDir;
-uniform vec3 car2RightDir;
-
-// Light properties
-uniform float headlightAngle;
-uniform float headlightConcentration;
-
-// Inputs from vertex
+// Varyings from vertex shader
 varying vec3 worldPos;
 varying vec3 worldNormal;
 varying vec2 fragTexCoord;
+varying vec4 vertColor;
 
-// Light colors variables
-const vec3 SUN_COLOR = vec3(1.0, 0.95, 0.8);
-const vec3 MOON_COLOR = vec3(0.6, 0.6, 0.8);
-const vec3 HEADLIGHT_COLOR = vec3(1.3, 1.25, 1.0);
+// Uniforms
+uniform sampler2D texture;
+uniform bool hasTexture;
+uniform int materialType;
+uniform bool isNight;
 
-// Desert colors
-const vec3 SAND_LIGHT = vec3(0.93, 0.79, 0.55);
+// Celestial light (sun/moon)
+uniform vec3 celestialPos;
+
+// Car headlights
+uniform bool car1On;
+uniform vec3 car1Pos;
+uniform vec3 car1Dir;
+
+uniform bool car2On;
+uniform vec3 car2Pos;
+uniform vec3 car2Dir;
+
+uniform float headlightAngle;
+uniform float headlightConcentration;
+
+// Material constants
+const int MATERIAL_DESERT = 0;
+const int MATERIAL_CAR = 1;
+const int MATERIAL_TRIBUNE = 2;
+
+// Colors
+const vec3 SAND_LIGHT = vec3(0.93, 0.79, 0.69);
 const vec3 SAND_DARK = vec3(0.76, 0.60, 0.42);
+const vec3 SUN_COLOR = vec3(1.0, 0.95, 0.8);
+const vec3 MOON_COLOR = vec3(0.6, 0.7, 0.9);
+const vec3 HEADLIGHT_COLOR = vec3(1.0, 0.95, 0.85);
 
 float calculateSpotlight(vec3 lightPos, vec3 lightDir, vec3 surfacePos, vec3 surfaceNormal) {
     vec3 toLight = lightPos - surfacePos;
     float distance = length(toLight);
     vec3 toLightDir = normalize(toLight);
     
-    float spotAngle = dot(toLightDir, normalize(-lightDir));
+    // Direction from light to surface (inverse of toLight)
+    vec3 lightToSurface = -toLightDir;
+    
+    // Normalize the light direction (direction the spotlight is pointing)
+    vec3 spotDirection = normalize(lightDir);
+    
+    // Calculate angle between spotlight direction and direction to surface
+    float spotAngle = dot(spotDirection, lightToSurface);
     float coneCos = cos(headlightAngle);
     
+    // Check if surface is within the cone angle AND in front of the light
     if (spotAngle < coneCos) {
         return 0.0;
     }
     
+    // Smooth spotlight edge with concentration factor
     float spotEffect = pow(spotAngle, headlightConcentration);
-    float attenuation = 1.0 / (1.0 + 0.0000005 * distance * distance);
+    
+    // Distance attenuation
+    float attenuation = 1.0 / (1.0 + 0.000001 * distance * distance);
+    
+    // Diffuse lighting (surface orientation)
     float diffuse = max(dot(surfaceNormal, toLightDir), 0.0);
     
     return diffuse * spotEffect * attenuation;
 }
 
 void main() {
-    // Create texture color from one pixel
-    vec4 texColor = texture2D(texture, fragTexCoord);
+    // Get base color from texture or vertex color
+    vec4 texColor = hasTexture ? texture2D(texture, fragTexCoord) : vertColor;
     
     // Base color obtained from texture
     vec3 baseColor = texColor.rgb;
@@ -82,11 +91,11 @@ void main() {
     // Ambient light
     float ambientStrength;
     if (materialType == MATERIAL_CAR) {
-        ambientStrength = isNight ? 0.7 : 0.9;  // Cars more visible
+        ambientStrength = isNight ? 0.3 : 0.9;  // Cars more visible
     } else if (materialType == MATERIAL_TRIBUNE) {
-        ambientStrength = isNight ? 0.5 : 0.9;  // Tribunes less visible at night
+        ambientStrength = isNight ? 0.1 : 0.9;  // Tribunes less visible at night
     } else {
-        ambientStrength = isNight ? 0.15 : 0.8; // default values
+        ambientStrength = isNight ? 0.09 : 0.8; // default values
     }
     
     vec3 ambient = baseColor * ambientStrength;
@@ -104,25 +113,19 @@ void main() {
     vec3 celestialColor = isNight ? MOON_COLOR : SUN_COLOR;
     vec3 celestialLight = baseColor * celestialColor * celestialDiffuse * 0.8;
     
-    // Combine both
+    // Combine ambient and celestial
     vec3 finalColor = ambient + celestialLight;
     
     // Headlights for car 1
     if (car1On && isNight) {
-        float leftIntensity = calculateSpotlight(car1Pos, car1LeftDir, worldPos, normal);
-        finalColor += baseColor * HEADLIGHT_COLOR * leftIntensity * 2.0;
-        
-        float rightIntensity = calculateSpotlight(car1Pos, car1RightDir, worldPos, normal);
-        finalColor += baseColor * HEADLIGHT_COLOR * rightIntensity * 2.0;
+        float intensity = calculateSpotlight(car1Pos, car1Dir, worldPos, normal);
+        finalColor += baseColor * HEADLIGHT_COLOR * intensity * 3.0;
     }
     
     // Headlights for car 2
     if (car2On && isNight) {
-        float leftIntensity = calculateSpotlight(car2Pos, car2LeftDir, worldPos, normal);
-        finalColor += baseColor * HEADLIGHT_COLOR * leftIntensity * 2.0;
-        
-        float rightIntensity = calculateSpotlight(car2Pos, car2RightDir, worldPos, normal);
-        finalColor += baseColor * HEADLIGHT_COLOR * rightIntensity * 2.0;
+        float intensity = calculateSpotlight(car2Pos, car2Dir, worldPos, normal);
+        finalColor += baseColor * HEADLIGHT_COLOR * intensity * 3.0;
     }
     
     gl_FragColor = vec4(finalColor, texColor.a);

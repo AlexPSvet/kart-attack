@@ -131,15 +131,7 @@ class Track {
                     PVector vRight = PVector.sub(pos, perp);
 
                     float vTex = (i + tt) * trackTexWide;
-
-                    // ===== CORRECT NORMAL CALCULATION =====
-                    // Normal = perpendicular cross tangent (points upward)
-                    // We want: perp × tangent (right-hand rule gives upward normal)
                     PVector normalVect = perp.copy().normalize().cross(tangent).normalize();
-                    
-                    // OR simpler: use the binormal (perpendicular to both tangent and lateral)
-                    // PVector normalVect = tangent.cross(perp.copy().normalize()).normalize();
-                    // Then flip if pointing down:
                     if (normalVect.y < 0) {
                         normalVect.mult(-1);
                     }
@@ -155,10 +147,9 @@ class Track {
         return trackShape;
     }
 
-    /* version avec courbe de bezier */
     public PShape build_trackShape(PImage tex) {
         int n = points.size();
-        PVector vec_sky = new PVector(0, 1, 0);
+        PVector vec_sky = new PVector(0, -1, 0);
 
         PShape trackShape = createShape();
         trackShape.beginShape(TRIANGLE_STRIP);
@@ -184,7 +175,6 @@ class Track {
                 if (terrain != null) {
                     float terrainHeight = terrain.getHeightAt(x, z);
                     float targetY = terrainHeight + heightOffset;
-                    // Lissage avec le point précédent pour éviter l'effet escalier
                     if (!trackPoints.isEmpty()) {
                         y = lerp(trackPoints.get(trackPoints.size() - 1).y, targetY, 0.5f);
                     } else {
@@ -195,29 +185,37 @@ class Track {
                 PVector pos = new PVector(x, y, z);
                 trackPoints.add(pos);
 
-                // Vecteur directeur
+                // Vecteur directeur (tangente)
                 float dirx = bezierTangent(p0.x, p1.x, p2.x, p3.x, t);
                 float diry = bezierTangent(p0.y, p1.y, p2.y, p3.y, t);
                 float dirz = bezierTangent(p0.z, p1.z, p2.z, p3.z, t);
                 PVector dir = new PVector(dirx, diry, dirz);
                 dir.normalize();
 
-                // vecteur perpendiculaire pour la largeur
-                PVector perp = dir.cross(vec_sky).normalize().mult(trackWidth / 2.0f);
+                // Vecteur perpendiculaire pour la largeur
+                PVector perp = dir.cross(vec_sky);
+                perp.normalize();
+                perp.mult(trackWidth / 2.0f);
 
                 PVector vLeft = PVector.add(pos, perp);
                 PVector vRight = PVector.sub(pos, perp);
 
+                PVector normal = dir.cross(perp.copy().normalize());
+                normal.normalize();
+                
+                // S'assurer que la normale pointe vers le haut
+                if (normal.y > 0) {
+                    normal.mult(-1);
+                }
+
                 float vTex = (i/3.0f + t) * trackTexWide;
 
-                PVector normalVect = perp.copy().normalize().cross(dir).normalize();
-                if (normalVect.y < 0) {
-                    normalVect.mult(-1);
-                }
-                trackShape.normal(normalVect.x, normalVect.y, normalVect.z);
+                // Appliquer la normale aux deux vertices
+                trackShape.normal(normal.x, normal.y, normal.z);
                 trackShape.vertex(vLeft.x, vLeft.y, vLeft.z, 0, vTex);
+                
+                trackShape.normal(normal.x, normal.y, normal.z);
                 trackShape.vertex(vRight.x, vRight.y, vRight.z, 1, vTex);
-
             }
         }
 
@@ -227,7 +225,7 @@ class Track {
 
     public void draw() {
         pushMatrix();
-        shader.setup(1);
+        shader.setup(1, true);
         if (isNight) {
             shape(trackShapeNight);
         } else {

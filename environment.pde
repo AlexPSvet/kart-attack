@@ -5,7 +5,7 @@ class Environment {
     private PImage envTexNight;
     private PShape envDay;
     private PShape envNight;
-    private float length = 40000;
+    private float length = 1000;
 
     public Environment() {
         envTexture = loadImage("ressources/desert.png");
@@ -21,7 +21,7 @@ class Environment {
         textureMode(NORMAL); // obligatoire pour utiliser u,v de 0 à 1
 
         if (isNight) {
-            tint(25, 25, 112);
+            tint(10, 10, 10);
         } else {
             noTint();
         }
@@ -114,37 +114,27 @@ class Environment {
         return env;
     }
 
-    public void draw(PVector cameraPos) {
-        /* dessin des montagnes dans le fond */
+    public void draw(PVector playerPos) {
+        /* Draw the environment cube following the player */
         pushMatrix();
-        // on place l'environnement par rapport à la caméra
+
+        // Disable depth testing so cube is always in the background
+        hint(DISABLE_DEPTH_TEST);
+
+        // Center the environment cube on the player
+        translate(playerPos.x, playerPos.y, playerPos.z);
+
+        // Draw the cube shape
         if (isNight) {
             shape(envNight);
         } else {
             shape(envDay);
         }
-        popMatrix();
 
-        /* dessin du sol physique */
-        /*
-        pushMatrix();
-        rotateX(HALF_PI);
-        noStroke();
-        textureMode(NORMAL);
-        float size = 10000; // taille du sol physique
-        beginShape();
-        texture(groundTex);
-        if (isNight) {
-            tint(25, 25, 112);
-        } else {
-            noTint();
-        }
-        vertex(-size, -size, 0, 0, 0);
-        vertex(size, -size, 0, 1, 0);
-        vertex(size, size, 0, 1, 1);
-        vertex(-size, size, 0, 0, 1);
-        endShape();
-        */
+        // Re-enable depth testing for everything else
+        hint(ENABLE_DEPTH_TEST);
+
+        popMatrix();
     }
 }
 
@@ -157,7 +147,7 @@ class Terrain {
     private float noiseScale = 0.1;
     private float amplitude = 100;
     private PShape cactus;
-    private int nbCactus = 30;
+    private int nbCactus = 100;
     private PVector[] cactusPoints;
     private PShape terrainShape;
     private PShape terrainShapeNight;
@@ -360,7 +350,7 @@ class Terrain {
     }
     
     public void draw() {
-        shader.setup(0);
+        shader.setup(0, true);
         if (isNight) {
             shape(terrainShapeNight);
         } else {

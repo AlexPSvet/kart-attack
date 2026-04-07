@@ -9,13 +9,18 @@ uniform mat3 normalMatrix; // For transforming normals
 attribute vec4 position; // Vertex position
 attribute vec3 normal; // Vertex normal
 attribute vec2 texCoord; // Texture coordinates
+attribute vec4 color;  // Fill color used
 
 // Output variables for fragment shader
 varying vec3 worldPos; // World space position
 varying vec3 worldNormal; // World space normal
 varying vec2 fragTexCoord; // Texture coordinates
+varying vec4 vertColor;
 
 void main() {
+    // Attribute passed to fragment shader.
+    vertColor = color;
+
     // Screen position
     gl_Position = transform * position;
     

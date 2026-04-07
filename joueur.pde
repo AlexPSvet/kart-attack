@@ -54,6 +54,9 @@ class Joueur {
             }
             pushMatrix();
             translate(displayPosition.x, displayPosition.y, displayPosition.z);
+            // Debug for display position
+            // translate(0, -50, 0);
+            // sphere(5);
             
             // Appliquer la rotation calculée pour suivre la route
             rotateY(rotation.y + PI);  // +PI pour orienter dans la bonne direction
@@ -90,9 +93,9 @@ class Joueur {
             specular(255);
             shininess(20);
             */
-            // shader.setup(2);
+            shader.setup(2, false);
             shape(model);
-            // resetShader();
+            resetShader();
             popMatrix();
         }
 
@@ -293,7 +296,6 @@ class Joueur {
             speed += 3;
             // nombre aléatoire généré avec noise entre 0 et 100
             int r = (int) (noise(displayPosition.x/20) * 100);
-            println(r);
             if (r < 20) { // drift à gauche
                 driftVisualAngle = lerp(driftVisualAngle, -driftMaxAngle, 0.1);
             } else if (r > 80) { // drift à droite
@@ -301,7 +303,6 @@ class Joueur {
             } else {
                 driftVisualAngle = lerp(driftVisualAngle, 0, 0.1);
             }
-            println(driftVisualAngle);
             if (r >= 20 && r <= 35) {
                 targetLaneOffset -= steering;
             } else if (r <= 80 && r >= 65) {

@@ -84,7 +84,6 @@ class Tribune {
     // Construit tous les éléments de la tribune et les assemble dans un PShape GROUP 
     PShape buildTribune() {
         PShape group = createShape(GROUP);
-        group.textureMode(NORMAL);
 
         float stepH = height / steps;
         float stepD = depth / steps;
@@ -149,7 +148,6 @@ class Tribune {
 
                 PShape sideWall = createShape(BOX, 20, wallH, stepD);
                 sideWall.setFill(color(100, 100, 110));
-                sideWall.textureMode(NORMAL);
                 sideWall.setStroke(false);
 
                 // On centre le mur sur sa hauteur totale
@@ -166,7 +164,6 @@ class Tribune {
         PShape backWall = createShape(BOX, width, backWallH, 20);
         backWall.setFill(color(90, 90, 100));
         backWall.setStroke(false);
-        backWall.textureMode(NORMAL);
 
         // On centre le mur sur sa hauteur pour que le haut soit au niveau du bas des gradins
         backWall.translate(0, height -backWallH/2, -depth - 10);
@@ -175,7 +172,6 @@ class Tribune {
         // Plateforme haute
         PShape topPlatform = createShape(BOX, width, 10, depth/4);
         topPlatform.setFill(color(120));
-        topPlatform.textureMode(NORMAL);
         topPlatform.translate(0, -height, -depth);
         group.addChild(topPlatform);
 
@@ -188,7 +184,6 @@ class Tribune {
         roof.beginShape(QUADS);
         roof.fill(60);
         roof.noStroke();
-        roof.textureMode(NORMAL);
         // Le toit part légèrement plus bas et remonte vers l'avant
         roof.vertex(-width/2, roofFrontY, 20);   // avant gauche
         roof.vertex(width/2, roofFrontY, 20);    // avant droite
@@ -287,11 +282,13 @@ class Tribune {
         // if (isNight) tint(120,120,160);
         // else noTint();
 
+        shader.setup(3, false);
         shape(tribuneShape);
 
         popMatrix();
 
         drawCrowdAnimated();
+        resetShader();
     }
 }
 
@@ -323,11 +320,9 @@ class TribunesManager {
     }
 
     void draw() {
-        shader.setup(3);
         for (Tribune t : tribunes) {
             PointsForShaders.add(t.PointForShaders);
             t.draw();
         }
-        resetShader();
     }
 }
