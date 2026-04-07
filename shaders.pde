@@ -15,15 +15,15 @@ class Shader {
         // Day/Night
         shader.set("isNight", isNight);
         
-        // ===== CELESTIAL BODY =====
+        // celestial body
         PVector celestialPos = isNight ? moonPosition : sunPosition;
         shader.set("celestialPos", celestialPos.x, celestialPos.y, celestialPos.z);
         
-        // ===== HEADLIGHT PROPERTIES =====
+        // heqdlight parameters
         shader.set("headlightAngle", PI/4);
         shader.set("headlightConcentration", 10.0);
         
-        // ===== CAR 1 =====
+        // car player and headlight parameters
         if (joueur != null) {
             PVector car1Pos = joueur.getDisplayPos();
             car1Pos.y += 150;  // Adjust for headlight height
@@ -41,7 +41,7 @@ class Shader {
             shader.set("car1On", false);
         }
         
-        // ===== CAR 2 =====
+        // car bot and headlight parameters
         if (bot != null) {
             PVector car2Pos = bot.getDisplayPos();
             car2Pos.y += 150;  // Adjust for headlight height

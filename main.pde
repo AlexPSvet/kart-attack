@@ -64,8 +64,8 @@ void initGameObjects() {
 }
 
 void setup() {
-    size(1200, 800, P3D);
-    // fullScreen(P3D);
+    // size(1200, 800, P3D);
+    fullScreen(P3D);
     frameRate(FRAME_RATE);
 
     // pts = buildCircularTrack(500, 30);
@@ -74,6 +74,8 @@ void setup() {
     //env = new Environment();
 
     menu = new Menu(new PVector(100, 0, 100), new PVector(0, 0, 0));
+
+    delay(1000);
 }
 
 void draw() {

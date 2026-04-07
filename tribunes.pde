@@ -307,11 +307,11 @@ class TribunesManager {
     }
 
     void draw() {
-        shader.setup(3);
+        // shader.setup(3);
         for (Tribune t : tribunes) {
             PointsForShaders.add(t.PointForShaders);
             t.draw();
         }
-        resetShader();
+        // resetShader();
     }
 }
