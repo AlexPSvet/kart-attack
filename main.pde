@@ -8,7 +8,7 @@ Track track;
 Menu menu;
 MiniMap miniMap;
 ArrayList<PVector> pts;
-Shader shader
+Shader shader;
 
 boolean forward, backward, left, right, drift; // Movement direction variables
 boolean isNight; // mode nuit
@@ -67,7 +67,6 @@ void setup() {
     // size(1200, 800, P3D);
     fullScreen(P3D);
     frameRate(FRAME_RATE);
-    fogShader = loadShader("ressources/shaders/fog/fog.frag", "ressources/shaders/fog/fog.vert");
 
     // pts = buildCircularTrack(500, 30);
     pts = build1stTrackcurvePoint();
@@ -96,27 +95,6 @@ void draw() {
         else background(255);       // Jour classique
     }
 
-    if (fog) {
-        shader(fogShader);
-        
-        // Envoi des uniformes de distance
-        fogShader.set("fogNear", fogNear);
-        fogShader.set("fogFar", fogFar);
-        
-        // Envoi des couleurs en RGB normalisés (0.0 à 1.0)
-        if (isNight) {
-            // Correspond au background(10, 10, 12) => 10/255.0, etc.
-            fogShader.set("fogColor", 0.04f, 0.04f, 0.05f); 
-        } else {
-            // Correspond au background(230, 178, 76)
-            fogShader.set("fogColor", 0.90f, 0.70f, 0.30f); 
-        }
-        fogShader.set("useTextureOnly", 0);
-    } else {
-        // Important : on désactive le shader si le brouillard est sur OFF
-        resetShader(); 
-    }
-
     // on dessine l'environnement
     env.draw(joueur.getCam());
    
@@ -129,10 +107,6 @@ void draw() {
     //resetShader();
     // route 
     track.draw();
-    // Joueur et caméra
-    if (fog) {
-        fogShader.set("useTextureOnly", 1);
-    }
 
     // arche et ligne de départ
     startArche.draw();
@@ -147,9 +121,7 @@ void draw() {
         startArche.drawCountdown();
         popMatrix();
     }
-    if (fog) {
-        resetShader(); 
-    }
+
     // mini-map
     hint(DISABLE_DEPTH_TEST); // désactive le depth test
     pushMatrix();
