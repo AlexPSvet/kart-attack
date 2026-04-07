@@ -6,6 +6,7 @@ precision mediump float;
 const int MATERIAL_DESERT = 0;
 const int MATERIAL_TRACK = 1;
 const int MATERIAL_CAR = 2;
+const int MATERIAL_TRIBUNE = 3;
 
 // ============= UNIFORMS =============
 uniform sampler2D texture;
@@ -77,7 +78,6 @@ void main() {
         // Desert: blend texture with procedural sand color
         vec3 desertColor = mix(SAND_DARK, SAND_LIGHT, texColor.r);
         baseColor = desertColor * texColor.rgb;
-        
     } else {
         // We use the texture color for other materials
         baseColor = texColor.rgb;
@@ -89,6 +89,8 @@ void main() {
     float ambientStrength;
     if (materialType == MATERIAL_CAR) {
         ambientStrength = isNight ? 0.7 : 0.9;  // Cars more visible
+    } else if (materialType == MATERIAL_TRIBUNE) {
+        ambientStrength = isNight ? 0.5 : 0.9;  // Tribunes less visible at night
     } else {
         ambientStrength = isNight ? 0.15 : 0.8;
     }

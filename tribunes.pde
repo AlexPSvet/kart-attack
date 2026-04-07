@@ -241,8 +241,8 @@ class Tribune {
         translate(pos.x, pos.y - 5, pos.z);
         rotateY(rotationY);
 
-        if (isNight) tint(120,120,160);
-        else noTint();
+        // if (isNight) tint(120,120,160);
+        // else noTint();
 
         shape(tribuneShape);
 
@@ -279,8 +279,10 @@ class TribunesManager {
     }
 
     void draw() {
+        shader.setup(3);
         for (Tribune t : tribunes) {
             t.draw();
         }
+        resetShader();
     }
 }
