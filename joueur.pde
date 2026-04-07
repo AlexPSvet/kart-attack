@@ -291,22 +291,21 @@ class Joueur {
         public void controlBot() {
             if (isCountingDown) return;
             speed += 3;
-            int r = (int) random(0, 100);
+            // nombre aléatoire généré avec noise entre 0 et 100
+            int r = (int) (noise(displayPosition.x/20) * 100);
             println(r);
-            if (r < 50) { 
-                if (r % 2 == 0) { // drift à gauche
-                    driftVisualAngle = lerp(driftVisualAngle, -driftMaxAngle, 0.1);
-                } else { // drift à droite
-                    driftVisualAngle = lerp(driftVisualAngle, driftMaxAngle, 0.1);
-                }
+            if (r < 20) { // drift à gauche
+                driftVisualAngle = lerp(driftVisualAngle, -driftMaxAngle, 0.1);
+            } else if (r > 80) { // drift à droite
+                driftVisualAngle = lerp(driftVisualAngle, driftMaxAngle, 0.1);
+            } else {
+                driftVisualAngle = lerp(driftVisualAngle, 0, 0.1);
             }
             println(driftVisualAngle);
-            if (r > 70) {
-                if (r % 2 == 0) {
-                    targetLaneOffset -= steering;
-                } else {
-                    targetLaneOffset += steering;
-                }
+            if (r >= 20 && r <= 35) {
+                targetLaneOffset -= steering;
+            } else if (r <= 80 && r >= 65) {
+                targetLaneOffset += steering;
             }
             targetLaneOffset = constrain(targetLaneOffset, -maxOffset, maxOffset);
             speed = constrain(speed, speedReverse, speedMaxBot);
