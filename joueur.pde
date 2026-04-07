@@ -291,14 +291,16 @@ class Joueur {
         public void controlBot() {
             if (isCountingDown) return;
             speed += 3;
-            int r = int(random(100));
-            if (r < 15) {
+            int r = (int) random(0, 100);
+            println(r);
+            if (r < 50) { 
                 if (r % 2 == 0) { // drift à gauche
                     driftVisualAngle = lerp(driftVisualAngle, -driftMaxAngle, 0.1);
                 } else { // drift à droite
                     driftVisualAngle = lerp(driftVisualAngle, driftMaxAngle, 0.1);
                 }
             }
+            println(driftVisualAngle);
             if (r > 70) {
                 if (r % 2 == 0) {
                     targetLaneOffset -= steering;

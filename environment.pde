@@ -158,6 +158,7 @@ class Terrain {
     private float amplitude = 100;
     private PShape cactus;
     private int nbCactus = 30;
+    private PVector[] cactusPoints;
     private PShape terrainShape;
     private PShape terrainShapeNight;
     private GameMode mode;
@@ -170,6 +171,8 @@ class Terrain {
         terrainShape = buildShape(groundTex, false);
         terrainShapeNight = buildShape(groundTex, true);
         cactus = loadShape("ressources/cactus/Cactus.obj");
+        cactusPoints = new PVector[nbCactus];
+        loadCactusPoints();
     }
     
     public Terrain(int width, int height, int scale, float noiseScale, float amplitude, GameMode mode) {
@@ -190,6 +193,20 @@ class Terrain {
         cactus = loadShape("ressources/cactus/cactus.obj");
         cactus.scale(30);
         cactus.rotateZ(PI);
+
+        cactusPoints = new PVector[nbCactus];
+        loadCactusPoints();
+    }
+
+    private void loadCactusPoints() {
+        randomSeed(42);
+        for (int i = 0; i < nbCactus; i++) {
+            float x = random(-w/2, w/2);
+            float z = random(-h/2, h/2);
+            PVector vector = new PVector(x, 0, z);
+            cactusPoints[i] = vector;
+        }
+        randomSeed(millis());
     }
     
     // Generate terrain heights using Perlin noise
@@ -354,11 +371,10 @@ class Terrain {
     }
 
     private void drawRandomCactus(int amount) {
-        randomSeed(42); // pour que les cactus soient toujours au même endroit
         for (int i = 0; i < amount; i++) {
             pushMatrix();
-            int x = int(random(-w/2, w/2));
-            int z = int(random(-h/2, h/2));
+            float x = cactusPoints[i].x;
+            float z = cactusPoints[i].z;
             float y = getHeightAt(x, z);
             translate(x, y, z);
             shape(cactus);
