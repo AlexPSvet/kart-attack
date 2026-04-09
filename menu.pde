@@ -32,7 +32,7 @@ class Menu {
         mapShape = loadShape("ressources/garage/Garage.obj");
         mapShape.scale(70);
         freddy = loadShape("ressources/freddy/freddy.obj");
-        freddy.scale(50);
+        freddy.scale(40);
         setupMenu();
     }
 
@@ -96,6 +96,7 @@ class Menu {
         setCamera();
         drawMap();
         drawCar();
+        drawFreddy();
         update();
         drawMainMenu();
         startGame();
@@ -206,10 +207,14 @@ class Menu {
         rotateY(map(sin(frameCount * 0.01f), -1, 1, -PI/8, PI/8));
         shape(carShape);
         popMatrix();
+    }
 
+    private void drawFreddy() {
         pushMatrix();
         rotateZ(PI);
-        translate(-150, 150, -150);
+        rotateY(-PI/4);
+        //translate(focusPos.x, focusPos.y, focusPos.z);
+        translate(-100, 300, -700);
         shape(freddy);
         popMatrix();
     }

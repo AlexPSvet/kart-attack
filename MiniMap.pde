@@ -87,8 +87,8 @@ class MiniMap {
             float carZ = map(pos.z, -terrain.h/2, terrain.h/2, -size/2, size/2);
             translate(carX, carZ);
             rotate(-playerAngle[i]); // orientation
-            // si c'est un bot alors flèche verte sinon flèche rouge
-            int arrow_color =  (i != 0) ? color(0, 255, 0) : color(255, 0, 0); 
+            // si c'est pas un bot alors flèche verte sinon flèche rouge
+            int arrow_color =  (i != 0) ? color(255, 0, 0) : color(0, 255, 0); 
             fill(arrow_color);
             noStroke();
             triangle(-5, -8, 5, -8, 0, 8);
