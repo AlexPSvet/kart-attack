@@ -13,7 +13,7 @@ class Menu {
     private float menuAlpha = 0;
     private boolean isTransitioning = false;
     private float transitionProgress = 0;
-    
+
     // Menu positioning (center-left)
     private float menuX;
     private float menuY;
