@@ -11,51 +11,76 @@ class Shader {
     private void setup(int materialType, boolean hasTexture) {
         // Material type
         shader.set("materialType", materialType);
-        
-        // Day/Night
+
+        // Day/Night & fog
         shader.set("isNight", isNight);
+        shader.set("isFog", fog);
         shader.set("hasTexture", hasTexture);
-        
-        // celestial body
-        PVector celestialPos = isNight ? moonPosition : sunPosition;
-        shader.set("celestialPos", celestialPos.x, celestialPos.y, celestialPos.z);
-        
+
+        // Get current modelview
+        PMatrix3D mv = (PMatrix3D) getMatrix();
+
+        // Celestial body
+        PVector celestialWorld = isNight ? moonPosition : sunPosition;
+        PVector celestialView = worldToView(celestialWorld, mv);
+        shader.set("celestialPos", celestialView.x, celestialView.y, celestialView.z);
+
         // Headlight parameters
-        shader.set("headlightAngle", PI/6);  // 30 degrés
+        shader.set("headlightAngle", PI/6);  // 30 degrees
         shader.set("headlightConcentration", 15.0);
-        
-        // car player and headlight parameters
+
+        // Player car
         if (joueur != null) {
-            PVector car1Pos = joueur.getDisplayPos();
-            car1Pos.y -= 50;
-            PVector car1Rot = joueur.getRotation();
-            
-            // Calculate car direction
-            PVector carDir = calculateCarDirection(car1Rot);
-            
+            PVector carWorldPos = joueur.getDisplayPos();
+            carWorldPos.y -= 50; // offset if needed
+            PVector carRot = joueur.getRotation();
+            PVector carDir = calculateCarDirection(carRot);
+
+            // Transform to view space
+            PVector carViewPos = worldToView(carWorldPos, mv);
+            PVector carViewDir = worldDirToViewDir(carDir, mv);
+
             shader.set("car1On", isNight);
-            shader.set("car1Pos", car1Pos.x, car1Pos.y, car1Pos.z);
-            shader.set("car1Dir", carDir.x, carDir.y, carDir.z);
+            shader.set("car1Pos", carViewPos.x, carViewPos.y, carViewPos.z);
+            shader.set("car1Dir", carViewDir.x, carViewDir.y, carViewDir.z);
         } else {
             shader.set("car1On", false);
         }
-        
-        // car bot and headlight parameters
+
+        // Bot car
         if (bot != null) {
-            PVector car2Pos = bot.getDisplayPos();
-            car2Pos.y -= 50;
-            PVector car2Rot = bot.getRotation();
-            
-            PVector carDir = calculateCarDirection(car2Rot);
-            
+            PVector carWorldPos = bot.getDisplayPos();
+            carWorldPos.y -= 50;
+            PVector carRot = bot.getRotation();
+            PVector carDir = calculateCarDirection(carRot);
+
+            PVector carViewPos = worldToView(carWorldPos, mv);
+            PVector carViewDir = worldDirToViewDir(carDir, mv);
+
             shader.set("car2On", isNight);
-            shader.set("car2Pos", car2Pos.x, car2Pos.y, car2Pos.z);
-            shader.set("car2Dir", carDir.x, carDir.y, carDir.z);
+            shader.set("car2Pos", carViewPos.x, carViewPos.y, carViewPos.z);
+            shader.set("car2Dir", carViewDir.x, carViewDir.y, carViewDir.z);
         } else {
             shader.set("car2On", false);
         }
 
         shader(shader);
+    }
+
+    PVector worldToView(PVector worldPos, PMatrix3D mv) {
+        float[] vec = {worldPos.x, worldPos.y, worldPos.z, 1.0f};
+        float[] res = new float[4];
+        mv.mult(vec, res);
+        return new PVector(res[0], res[1], res[2]);
+    }
+
+    PVector worldDirToViewDir(PVector dir, PMatrix3D mv) {
+        PMatrix3D rotationOnly = mv.get();  // copy
+        rotationOnly.m03 = rotationOnly.m13 = rotationOnly.m23 = 0; // remove translation
+        float[] vec = {dir.x, dir.y, dir.z, 0}; // w = 0 for direction
+        float[] res = new float[4];
+        rotationOnly.mult(vec, res);
+        return new PVector(res[0], res[1], res[2]).normalize();
     }
 
     // Calculer la direction vers laquelle la voiture fait face

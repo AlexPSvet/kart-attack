@@ -279,14 +279,15 @@ class Tribune {
         translate(pos.x, pos.y - 5, pos.z);
         rotateY(rotationY);
 
-        // if (isNight) tint(120,120,160);
-        // else noTint();
+        if (isNight) tint(10,10,10);
+        else noTint();
 
-        shader.setup(3, false);
+        //shader.setup(3, false);
         shape(tribuneShape);
-
+        //resetShader();
         popMatrix();
 
+        shader.setup(3, false);
         drawCrowdAnimated();
         resetShader();
     }

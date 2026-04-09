@@ -104,7 +104,7 @@ void draw() {
     // terrain
     terrain.draw();
     tribunes.draw();
-    //resetShader();
+    
     // route 
     track.draw();
 

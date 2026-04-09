@@ -13,6 +13,7 @@ attribute vec4 color;  // Fill color used
 
 // Output variables for fragment shader
 varying vec3 worldPos; // World space position
+varying vec3 viewPos; // View space position
 varying vec3 worldNormal; // World space normal
 varying vec2 fragTexCoord; // Texture coordinates
 varying vec4 vertColor;
@@ -24,11 +25,14 @@ void main() {
     // Screen position
     gl_Position = transform * position;
     
-    // World space position (no camera transform)
+    // World space position
     worldPos = position.xyz;
     
-    // World space normal (no camera transform)
-    worldNormal = normalize(normal);
+    // View space position
+    viewPos = (modelview * position).xyz;
+    
+    // World space normal
+    worldNormal = normalize(normalMatrix * normal);
     
     // Texture coordinates
     fragTexCoord = texCoord;

@@ -147,7 +147,7 @@ class Terrain {
     private float noiseScale = 0.1;
     private float amplitude = 100;
     private PShape cactus;
-    private int nbCactus = 100;
+    private int nbCactus = 80;
     private PVector[] cactusPoints;
     private PShape terrainShape;
     private PShape terrainShapeNight;
@@ -189,7 +189,7 @@ class Terrain {
     }
 
     private void loadCactusPoints() {
-        randomSeed(42);
+        randomSeed(13);
         for (int i = 0; i < nbCactus; i++) {
             float x = random(-w/2, w/2);
             float z = random(-h/2, h/2);
@@ -350,12 +350,16 @@ class Terrain {
     }
     
     public void draw() {
+        pushMatrix();
         shader.setup(0, true);
         if (isNight) {
             shape(terrainShapeNight);
         } else {
             shape(terrainShape);
         }
+        resetShader();
+        popMatrix();
+        shader.setup(3, true);
         drawRandomCactus(nbCactus);
         resetShader();
     }
