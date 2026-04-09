@@ -214,7 +214,7 @@ class Menu {
         rotateZ(PI);
         rotateY(-PI/4);
         //translate(focusPos.x, focusPos.y, focusPos.z);
-        translate(-100, 300, -700);
+        translate(-300, 300, -900);
         shape(freddy);
         popMatrix();
     }
