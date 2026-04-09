@@ -43,9 +43,9 @@ const vec3 HEADLIGHT_COLOR = vec3(1.0, 0.95, 0.85);
 
 // Fog settings
 const vec3 FOG_DAY_COLOR = vec3(0.85, 0.88, 0.92);    // Light blue-ish haze
-const vec3 FOG_NIGHT_COLOR = vec3(0.02, 0.02, 0.08);  // Very dark blue
+const vec3 FOG_NIGHT_COLOR = vec3(0.02, 0.02, 0.03);  // Very dark blue
 const float FOG_DENSITY_DAY = 0.0001;  // Adjust this for more/less fog
-const float FOG_DENSITY_NIGHT = 0.00015;  // Adjust this for more/less fog
+const float FOG_DENSITY_NIGHT = 0.0004;  // Adjust this for more/less fog
 
 float calculateSpotlight(vec3 lightPos, vec3 lightDir, vec3 surfacePos, vec3 surfaceNormal) {
     vec3 toLight = lightPos - surfacePos;
