@@ -8,6 +8,7 @@ Track track;
 Menu menu;
 MiniMap miniMap;
 ArrayList<PVector> pts;
+Freddy freddy;
 Shader shader;
 
 boolean forward, backward, left, right, drift; // Movement direction variables
@@ -61,6 +62,7 @@ void initGameObjects() {
     bot = new Joueur(track, true);
     shader = new Shader();
     tribunes = new TribunesManager(track, terrain, 10, 350);
+    freddy = new Freddy(track);
 }
 
 void setup() {
@@ -69,7 +71,8 @@ void setup() {
     frameRate(FRAME_RATE);
 
     // pts = buildCircularTrack(500, 30);
-    pts = build1stTrack();
+    pts = build1stTrackcurvePoint();
+    //pts = build1stTrack(); activer si on utilise les courbes de bezier
     // Create terrain first so track can follow it
     //env = new Environment();
 
@@ -131,6 +134,11 @@ void draw() {
     miniMap.draw(track.getTrackPoints(), track.getTrackWidth());
     popMatrix();
     hint(ENABLE_DEPTH_TEST);
+
+    // ne feront quelque chose que si le mode freddy est activé
+    freddy.update(joueur.getIndex(), isNight, menu.freddyEnabled);
+    freddy.draw(joueur.getPos());
+    freddy.drawScreamer();
 }
 
 void mouseWheel(MouseEvent event) {

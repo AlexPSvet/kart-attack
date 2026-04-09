@@ -183,76 +183,6 @@ class Joueur {
             rotation.z = lerp(rotation.z, targetRoll, 0.1);
         }
 
-        public void update_old() {
-            int subDivisionPoints = 2000 /* 400 */;
-            float speedUpdate = speed * (60 / frameRate); // ajuster la vitesse en fonction du frame rate
-            currentIndexSubSegment += abs(speedUpdate) * 2;
-            
-            int nextIndexSegment = (speed > 0) ? 
-                (currentIndexSegment + 1) % points.size() : 
-                (currentIndexSegment - 1 + points.size()) % points.size();
-
-            if (currentIndexSubSegment >= subDivisionPoints) {
-                currentIndexSegment = nextIndexSegment;
-                currentIndexSubSegment = 0;
-            }
-
-            PVector start = points.get(currentIndexSegment);
-            PVector end = points.get(nextIndexSegment);
-            
-            PVector lookAheadPoint = points.get((currentIndexSegment + 1) % points.size());
-            PVector direction = PVector.sub(lookAheadPoint, start);
-            direction.normalize();
-            
-            PVector segmentDirection = PVector.sub(end, start);
-            PVector addPos = PVector.mult(segmentDirection, abs(currentIndexSubSegment) / (float)subDivisionPoints);
-            //position = PVector.add(start, addPos);
-
-            /* le code suivant permet de déplacer la voiture sans avoir un fantôme de la piste, on modifie un display plutôt que la position direct */
-            PVector centerPos = PVector.add(start, addPos);
-
-            // direction de la piste (plus stable que end-start)
-            PVector dir = PVector.sub(lookAheadPoint, start).normalize();
-
-            // vecteur perpendiculaire
-            PVector up = new PVector(0, 1, 0);
-            PVector right = dir.cross(up).normalize();
-
-            // smooth offset
-            laneOffset += (targetLaneOffset - laneOffset) * laneSpeed;
-
-            // position affichée UNIQUEMENT sinon ça décale la route
-            PVector lateral = PVector.mult(right, laneOffset);
-            displayPosition = PVector.add(centerPos, lateral);
-
-            // position logique (centre de la piste)
-            position = centerPos;
-
-            // Calculate target rotation
-            targetRotation.y = -atan2(direction.z, direction.x) + PI/2; // en vrai c'est atan2(direction.x, direction.z) bro
-            
-            float distanceXZ = sqrt(direction.x * direction.x + direction.z * direction.z);
-            targetRotation.x = atan2(direction.y, distanceXZ);
-            
-            targetRotation.z = 0;
-            
-            // Smoothly interpolate rotation towards target
-            // Handle angle wrapping for Y rotation (yaw)
-            float yawDiff = targetRotation.y - rotation.y;
-            // Normalize to [-PI, PI]
-            while (yawDiff > PI) yawDiff -= TWO_PI;
-            while (yawDiff < -PI) yawDiff += TWO_PI;
-            rotation.y += yawDiff * rotationSmoothness;
-            
-            // Smooth pitch rotation
-            float pitchDiff = targetRotation.x - rotation.x;
-            while (pitchDiff > PI) pitchDiff -= TWO_PI;
-            while (pitchDiff < -PI) pitchDiff += TWO_PI;
-            rotation.x += pitchDiff * rotationSmoothness;
-            
-            rotation.z = 0;
-        }
-
         public void control() {
             if (isCountingDown) return;
             if (forward) speed += 3;
@@ -424,5 +354,9 @@ class Joueur {
     
     public PVector getRotation() {
         return car.rotation.copy();
+    }
+
+    public int getIndex() {
+        return car.currentIndexSegment;
     }
 }

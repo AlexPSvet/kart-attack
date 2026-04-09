@@ -77,7 +77,7 @@ class Track {
             - QUADS c'est deux triangles en réalité, donc même si c'est que quatre points à donner, le découpage
               interne (très probablement arbitraire) fait par la machine peut être étrange en 3D.
     * version de build_trackShape() avec curvePoint permettant d'éviter un effet d'escalier */
-    public PShape build_trackShape2(PImage tex) {
+    public PShape build_trackShape(PImage tex) {
         int n = points.size();
         PVector vec_sky = new PVector(0, 1, 0);
 
@@ -125,19 +125,24 @@ class Track {
                     PVector tangent = new PVector(dirx, diry, dirz).normalize();
 
                     // Perpendicular vector (lateral direction - left to right)
-                    PVector perp = tangent.cross(vec_sky).normalize().mult(trackWidth / 2.0f);
+                    PVector perp = tangent.cross(vec_sky).normalize();
+                    perp.mult(trackWidth / 2.0f);
 
                     PVector vLeft = PVector.add(pos, perp);
                     PVector vRight = PVector.sub(pos, perp);
 
                     float vTex = (i + tt) * trackTexWide;
-                    PVector normalVect = perp.copy().normalize().cross(tangent).normalize();
-                    if (normalVect.y < 0) {
-                        normalVect.mult(-1);
+
+                    PVector normal = tangent.cross(perp).normalize();
+                    
+                    // S'assurer que la normale pointe vers le haut
+                    if (normal.y > 0) {
+                        normal.mult(-1);
                     }
 
-                    trackShape.normal(normalVect.x, normalVect.y, normalVect.z);
+                    trackShape.normal(normal.x, normal.y, normal.z);
                     trackShape.vertex(vLeft.x, vLeft.y, vLeft.z, 0, vTex);
+                    trackShape.normal(normal.x, normal.y, normal.z);
                     trackShape.vertex(vRight.x, vRight.y, vRight.z, 1, vTex);
                 }
             }
@@ -147,7 +152,7 @@ class Track {
         return trackShape;
     }
 
-    public PShape build_trackShape(PImage tex) {
+    public PShape build_trackShape2(PImage tex) {
         int n = points.size();
         PVector vec_sky = new PVector(0, -1, 0);
 

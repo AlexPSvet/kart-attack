@@ -5,6 +5,8 @@ class Menu {
     private PShape mapShape;
     private PShape carShape;
     private PShape freddy;
+    public boolean freddyEnabled = false;
+    public boolean flash = false;
     
     // Menu buttons
     private ArrayList<MenuButton> buttons;
@@ -13,6 +15,7 @@ class Menu {
     private float menuAlpha = 0;
     private boolean isTransitioning = false;
     private float transitionProgress = 0;
+    private boolean showSettings = false;
 
     // Menu positioning (center-left)
     private float menuX;
@@ -23,6 +26,22 @@ class Menu {
     private final int TITLE_COLOR = color(255, 215, 0); // Gold
     private final int BG_COLOR = color(15, 15, 25, 220);
     private final int ACCENT_COLOR = color(255, 100, 0); // Racing orange
+
+    // Paramètres du panneau setting
+    float panelWidth = 450;
+    float panelHeight = 400;
+    float panelCenterX = width / 2;
+    float panelCenterY = height / 2;
+
+    // paramètres pour les boutons dans setting 
+    float buttonWidth = 140;
+    float buttonHeight = 50;
+    float spacing = 80;
+
+    // positionnement haut/bas dans le panneau setting
+    float freddyY = height / 2 - 50;
+    float flashY = freddyY + spacing;
+    float closeY = panelCenterY + panelHeight / 2 - 50;
 
     public Menu(PVector camPos, PVector focusPos) {
         this.camPos = camPos;
@@ -96,10 +115,17 @@ class Menu {
         setCamera();
         drawMap();
         drawCar();
-        drawFreddy();
-        update();
-        drawMainMenu();
-        startGame();
+        if (freddyEnabled) {
+            drawFreddy();
+        }
+        if (showSettings) {
+            drawSettings();
+        }
+        else {
+            update();
+            drawMainMenu();
+            startGame();
+        }
     }
 
     private void drawMap() {
@@ -213,19 +239,98 @@ class Menu {
         pushMatrix();
         rotateZ(PI);
         rotateY(-PI/4);
-        //translate(focusPos.x, focusPos.y, focusPos.z);
         translate(-300, 300, -900);
         shape(freddy);
         popMatrix();
     }
 
+    private void drawSettings() {
+        hint(DISABLE_DEPTH_TEST);
+        camera();
+        // overlay pour le background
+        pushStyle();
+        rectMode(CENTER);
+        fill(0, 180);
+        rect(panelCenterX, panelCenterY, width, height);
+        popStyle();
+
+        // Panel principal
+        rectMode(CENTER);
+        fill(20, 20, 30, 240);
+        rect(panelCenterX, panelCenterY, panelWidth, panelHeight, 15);
+
+        // Titre
+        fill(255);
+        textAlign(CENTER, CENTER);
+        textSize(32);
+        text("SETTINGS", panelCenterX, panelCenterY - panelHeight / 2 + 50);
+
+        // Freddy Mode
+        textSize(20);
+        text("Freddy Mode", panelCenterX, freddyY - buttonHeight / 2 - 10); // texte juste au-dessus du bouton
+        fill(freddyEnabled ? color(0, 200, 0) : color(200, 0, 0));
+        rect(panelCenterX, freddyY, buttonWidth, buttonHeight, 12);
+        fill(255);
+        text(freddyEnabled ? "ON" : "OFF", panelCenterX, freddyY); // centré dans le bouton
+
+        // flash screamer
+        text("Flash Screamer", panelCenterX, flashY - buttonHeight / 2 - 10); // texte juste au-dessus du bouton
+        fill(freddyEnabled ? (flash ? color(0, 200, 0) : color(200, 0, 0)) : color(120)); // gris si Freddy off
+        rect(panelCenterX, flashY, buttonWidth, buttonHeight, 12);
+        fill(255);
+        text(flash ? "YES" : "NO", panelCenterX, flashY); // centré dans le bouton
+
+        // Close
+        fill(200, 50, 50);
+        rect(panelCenterX, closeY, buttonWidth, buttonHeight, 12);
+        fill(255);
+        text("CLOSE", panelCenterX, closeY);
+
+        hint(ENABLE_DEPTH_TEST);
+    }
+
+    private void handleSettingsClick() {
+        // Freddy Mode
+        if (mouseX > panelCenterX - buttonWidth / 2 && mouseX < panelCenterX + buttonWidth / 2 &&
+            mouseY > freddyY - buttonHeight / 2 && mouseY < freddyY + buttonHeight / 2) {
+            freddyEnabled = !freddyEnabled;
+            if (!freddyEnabled) flash = false; // désactive flash si freddy est désactivé
+        }
+
+        // Flash Screamer
+        if (freddyEnabled) { // cliquable seulement si Freddy activé
+            if (mouseX > panelCenterX - buttonWidth / 2 && mouseX < panelCenterX + buttonWidth / 2 &&
+                mouseY > flashY - buttonHeight / 2 && mouseY < flashY + buttonHeight / 2) {
+                flash = !flash;
+            }
+        }
+
+        // Close
+        if (mouseX > panelCenterX - buttonWidth / 2 && mouseX < panelCenterX + buttonWidth / 2 &&
+            mouseY > closeY - buttonHeight / 2 && mouseY < closeY + buttonHeight / 2) {
+            showSettings = false;
+        }
+    }
+
     public void handleMouseClick() {
+        if (showSettings) {
+            handleSettingsClick(); // gère seulement les clics dans le panneau
+            return; // on sort, pas de clic sur le menu principal
+        }
+
         for (MenuButton btn : buttons) {
-            if (btn.isHovered && btn.mode != null) {
-                btn.onClick();
-                gameMode = btn.mode;
-                startTransition();
-                return;
+            if (btn.isHovered) {
+                if (btn.label.equals("SETTINGS")) {
+                    showSettings = true;
+                    return;
+                }
+
+                if (btn.mode != null) {
+                    btn.onClick();
+                    gameMode = btn.mode;
+                    startTransition();
+                    return;
+                }
             }
         }
     }
