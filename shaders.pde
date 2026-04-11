@@ -27,7 +27,9 @@ class Shader {
         shader.set("freddyEnabled", menu.freddyEnabled);
         
         // Fog intensity - higher when freddy mode is enabled
-        float fogIntensity = menu.freddyEnabled ? 0.01 : 0.001;
+        float fogIntensityDay = 0.0005;
+        float fogIntensityNight = menu.freddyEnabled ? 0.8 : 0.3;
+        float fogIntensity = isNight ? fogIntensityNight : fogIntensityDay;
         shader.set("fogIntensity", fogIntensity);
         PVector fogNightColor = menu.freddyEnabled ? new PVector(0.05, 0.02, 0.02) : new PVector(0.02, 0.02, 0.03);
         shader.set("fogNightColor", fogNightColor.x, fogNightColor.y, fogNightColor.z);

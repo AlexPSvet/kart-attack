@@ -139,8 +139,8 @@ void draw() {
     hint(ENABLE_DEPTH_TEST);
 
     // ne feront quelque chose que si le mode freddy est activé
-    freddy.update(joueur.getIndex(), effectiveNight, menu.freddyEnabled);
-    freddy.draw(joueur.getPos());
+    freddy.update(joueur, effectiveNight, menu.freddyEnabled);
+    freddy.draw(joueur);
     freddy.drawScreamer();
 }
 

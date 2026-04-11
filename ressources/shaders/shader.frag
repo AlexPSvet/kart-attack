@@ -16,6 +16,7 @@ uniform bool isNight;
 uniform bool isFog;
 uniform float fogIntensity;
 uniform bool freddyEnabled;
+uniform vec3 fogNightColor;
 
 // Celestial light in view space
 uniform vec3 celestialPos;
@@ -47,7 +48,6 @@ const vec3 HEADLIGHT_COLOR = vec3(1.0, 0.95, 0.85);
 
 // Fog settings
 const vec3 FOG_DAY_COLOR = vec3(214.0/255.0, 167.0/255.0, 15.0/255.0);
-uniform vec3 fogNightColor;
 
 float calculateSpotlight(vec3 lightPos, vec3 lightDir, vec3 surfacePos, vec3 surfaceNormal) {
     vec3 toLight = lightPos - surfacePos;
@@ -64,7 +64,7 @@ float calculateSpotlight(vec3 lightPos, vec3 lightDir, vec3 surfacePos, vec3 sur
     float spotAngle = dot(spotDirection, lightToSurface);
     float coneCos = cos(headlightAngle);
     
-    float attenuation = 1.0 / (1.0 + 0.000001 * distance * distance);
+    float attenuation = 1.0 / (1.0 + 0.00001 * distance * distance);
 
     // In freddy mode, add falloff light even outside the main cone
     if (spotAngle < coneCos) {
@@ -114,7 +114,7 @@ void main() {
     vec3 celestialLight = baseColor * celestialColor * celestialDiffuse * 0.8;
     
     vec3 finalColor = ambient + celestialLight;
-    
+
     // Fog in view space
     if (isFog) {
         float dist2 = dot(viewPos, viewPos);

@@ -147,7 +147,7 @@ class Terrain {
     private float noiseScale = 0.1;
     private float amplitude = 100;
     private PShape cactus;
-    private int nbCactus = 80;
+    private int nbCactus = 100;
     private PVector[] cactusPoints;
     private PShape terrainShape;
     private PShape terrainShapeNight;
@@ -189,7 +189,7 @@ class Terrain {
     }
 
     private void loadCactusPoints() {
-        randomSeed(13);
+        randomSeed(2493);
         for (int i = 0; i < nbCactus; i++) {
             float x = random(-w/2, w/2);
             float z = random(-h/2, h/2);

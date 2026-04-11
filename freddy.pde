@@ -12,7 +12,6 @@ class Freddy {
 
     private boolean flash = menu.flash;
 
-    private ArrayList<PVector> points;
     private PVector position;
 
     private float speed = 23;
@@ -20,7 +19,7 @@ class Freddy {
     private float killDistance = 150;
 
     private int cooldown = 0;
-    private int cooldownMax = 2000; // frames
+    private int cooldownMax = 500; // frames
 
     private boolean screamerActive = false;
     private long screamerStartTime = 0;
@@ -29,14 +28,13 @@ class Freddy {
     public Freddy(PApplet sketch, Track track) {
         this.sketch = sketch;
         this.track = track;
-        this.points = track.getTrackPoints();
         model = loadShape("ressources/freddy/freddy.obj");
         model.scale(20);
         screamerImg = loadImage("ressources/freddy/screamer.png");
         jumpscareSound = new SoundFile(sketch, "ressources/audio/freddyJumpscare.mp3");
     }
 
-    public void update(int playerIndex, boolean isNight, boolean freddyEnabled) {
+    public void update(Joueur joueur, boolean isNight, boolean freddyEnabled) {
         if (!isNight || !freddyEnabled || isCountingDown) return;
 
         if (cooldown > 0) {
@@ -51,8 +49,8 @@ class Freddy {
 
         if (!active) return;
 
-        // Get player position
-        PVector playerPos = points.get(playerIndex);
+        // Get player display position
+        PVector playerPos = joueur.getDisplayPos();
         float dist = PVector.dist(position, playerPos);
 
         if (attacking) {
@@ -90,9 +88,12 @@ class Freddy {
         screamer = false;
     }
 
-    public void draw(PVector playerPos) {
+    public void draw(Joueur joueur) {
         if (!active || screamerActive) return;
 
+        // Get player display position
+        PVector playerPos = joueur.getDisplayPos();
+        
         // Calculate direction towards player
         PVector dir = PVector.sub(playerPos, position);
         dir.normalize();

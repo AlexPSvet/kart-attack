@@ -13,6 +13,8 @@ class Menu {
     private SoundFile mainTheme;
     private SoundFile freddyTheme;
     private SoundFile currentTheme;
+    private SoundFile freddyGame;
+    private SoundFile mainGame;
     private SoundFile gameMusic;
     
     // Listes de boutons
