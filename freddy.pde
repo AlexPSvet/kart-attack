@@ -14,7 +14,7 @@ class Freddy {
 
     private PVector position;
 
-    private float speed = 23;
+    private float speed = 26;
     private float triggerDistance = 3000;
     private float killDistance = 150;
 
@@ -42,7 +42,7 @@ class Freddy {
             return;
         }
         float randomValue = random(1);
-        println("Freddy spawn chance: " + randomValue);
+        // println("Freddy spawn chance: " + randomValue);
         if (!active && randomValue < 0.1) {
             spawn();
         }
