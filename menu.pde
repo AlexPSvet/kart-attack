@@ -1,4 +1,5 @@
 class Menu {
+    private final PApplet sketch;
     private final PVector camPos;
     private final PVector focusPos;
 
@@ -7,6 +8,12 @@ class Menu {
     private PShape freddy;
     public boolean freddyEnabled = false;
     public boolean flash = false;
+    
+    // Audio
+    private SoundFile mainTheme;
+    private SoundFile freddyTheme;
+    private SoundFile currentTheme;
+    private SoundFile gameMusic;
     
     // Listes de boutons
     private ArrayList<MenuButton> buttons;
@@ -31,7 +38,8 @@ class Menu {
     private final int BG_COLOR = color(15, 15, 25, 220);
     private final int ACCENT_COLOR = color(255, 100, 0); // Orange Racing
 
-    public Menu(PVector camPos, PVector focusPos) {
+    public Menu(PApplet sketch, PVector camPos, PVector focusPos) {
+        this.sketch = sketch;
         this.camPos = camPos;
         this.focusPos = focusPos;
         carShape = loadShape("ressources/car/car.obj");
@@ -40,8 +48,71 @@ class Menu {
         mapShape.scale(70);
         freddy = loadShape("ressources/freddy/freddy.obj");
         freddy.scale(40);
+        
+        // Load audio files
+        mainTheme = new SoundFile(sketch, "ressources/audio/mainTheme.mp3");
+        freddyTheme = new SoundFile(sketch, "ressources/audio/freddyTheme.mp3");
+        
+        // Start with main theme
+        currentTheme = mainTheme;
+        currentTheme.loop();
+        
         setupMenu();
         setupPanels();
+    }
+
+    /* Audio management */
+    
+    private void switchTheme() {
+        if (freddyEnabled && currentTheme != freddyTheme) {
+            // Switch to freddy theme
+            if (currentTheme != null && currentTheme.isPlaying()) {
+                currentTheme.stop();
+            }
+            currentTheme = freddyTheme;
+            currentTheme.loop();
+        } else if (!freddyEnabled && currentTheme != mainTheme) {
+            // Switch to main theme
+            if (currentTheme != null && currentTheme.isPlaying()) {
+                currentTheme.stop();
+            }
+            currentTheme = mainTheme;
+            currentTheme.loop();
+        }
+    }
+    
+    public void stopMusic() {
+        if (currentTheme != null && currentTheme.isPlaying()) {
+            currentTheme.stop();
+        }
+    }
+    
+    public void resumeMusic() {
+        if (currentTheme != null && !currentTheme.isPlaying()) {
+            currentTheme.loop();
+        }
+    }
+    
+    public void startGameMusic() {
+        // Stop menu music
+        stopMusic();
+        
+        // Start appropriate game music based on freddy mode
+        if (freddyEnabled) {
+            gameMusic = new SoundFile(sketch, "ressources/audio/freddyGameAudio.mp3");
+        } else {
+            gameMusic = new SoundFile(sketch, "ressources/audio/mainTheme.mp3");
+        }
+        
+        if (gameMusic != null) {
+            gameMusic.loop();
+        }
+    }
+    
+    public void stopGameMusic() {
+        if (gameMusic != null && gameMusic.isPlaying()) {
+            gameMusic.stop();
+        }
     }
 
     /* Création des boutons pour le menu et les sous-menus */
@@ -159,6 +230,9 @@ class Menu {
             menuAlpha = lerp(menuAlpha, 255, 0.05);
         }
         
+        // Handle theme switching
+        switchTheme();
+        
         // Update uniquement le menu actif
         if (showSettings) {
             updateButtons(settingsButtons);
@@ -179,6 +253,14 @@ class Menu {
 
     public void draw() {
         setCamera();
+        
+        // Set lighting based on freddy mode
+        if (freddyEnabled) {
+            // Dark, eerie lighting for freddy mode
+            lights();
+            ambientLight(5, 1, 1);
+        }
+        
         drawMap();
         drawCar();
         if (freddyEnabled) {
@@ -220,6 +302,17 @@ class Menu {
     private void drawMenuBackground() {
         pushStyle();
         
+        // Shadow effect when freddy mode is on
+        if (freddyEnabled) {
+            noStroke();
+            fill(0, 0, 0, menuAlpha * 0.5);
+            rectMode(CENTER);
+            // Multiple shadow layers for depth
+            rect(menuX + 8, menuY + 8, 380, 450, 15);
+            rect(menuX + 6, menuY + 6, 380, 450, 15);
+            rect(menuX + 4, menuY + 4, 380, 450, 15);
+        }
+        
         // Main background
         fill(BG_COLOR, menuAlpha * 0.9);
         noStroke();
@@ -229,11 +322,11 @@ class Menu {
         // Border glow effect
         noFill();
         strokeWeight(3);
-        stroke(ACCENT_COLOR, menuAlpha * 0.3);
+        stroke(freddyEnabled ? color(200, 0, 0) : ACCENT_COLOR, menuAlpha * 0.3);
         rect(menuX, menuY, 380, 450, 15);
         
         strokeWeight(1);
-        stroke(ACCENT_COLOR, menuAlpha * 0.6);
+        stroke(freddyEnabled ? color(255, 0, 0) : ACCENT_COLOR, menuAlpha * 0.6);
         rect(menuX, menuY, 385, 455, 15);
         
         popStyle();
@@ -267,9 +360,18 @@ class Menu {
 
     private void drawMap() {
         pushMatrix();
+        pushStyle();
+        
+        // Tint darker when freddy mode is on
+        if (freddyEnabled) {
+            tint(60, 60, 70);
+        }
+        
         translate(focusPos.x, focusPos.y + 15, focusPos.z);
         rotateZ(PI);
         shape(mapShape);
+        
+        popStyle();
         popMatrix();
     }
 
@@ -296,6 +398,13 @@ class Menu {
 
     private void drawCar() {
         pushMatrix();
+        pushStyle();
+        
+        // Tint darker when freddy mode is on
+        if (freddyEnabled) {
+            tint(50, 50, 60);
+        }
+        
         translate(focusPos.x, focusPos.y, focusPos.z);
         rotateZ(PI);
         
@@ -305,15 +414,28 @@ class Menu {
         
         rotateY(map(sin(frameCount * 0.01f), -1, 1, -PI/8, PI/8));
         shape(carShape);
+        
+        popStyle();
         popMatrix();
     }
 
     private void drawFreddy() {
         pushMatrix();
+        pushStyle();
+        
+        // Add red point light to illuminate freddy
+        pointLight(255, 0, 0, focusPos.x - 100, focusPos.y - 50, focusPos.z - 500);
+        pointLight(200, 50, 50, focusPos.x - 150, focusPos.y + 100, focusPos.z - 400);
+        
+        // Freddy has a slight red tint
+        tint(120, 60, 60);
+        
         rotateZ(PI);
         rotateY(-PI/4);
         translate(-300, 300, -900);
         shape(freddy);
+        
+        popStyle();
         popMatrix();
     }
 
@@ -397,7 +519,9 @@ class Menu {
     public void startGame() {
         if (transitionProgress >= 1.0) {
             gameMode = pendingMode;
-            isNight = false;
+            isNight = freddyEnabled; // Start with night mode if freddy is enabled
+            fog = freddyEnabled; // Start with fog if freddy is enabled
+            startGameMusic(); // Start game music instead of just stopping
             initGameObjects();
             showMenu = false;
             isCountingDown = true;
@@ -412,8 +536,8 @@ class Menu {
         forward = backward = left = right = drift = false;
 
         // Modes
-        isNight = false;
-        fog = false;
+        isNight = freddyEnabled; // Reset to freddy mode state
+        fog = freddyEnabled; // Reset to freddy mode state
         cameraMode = 0;
 
         // Countdown
@@ -428,6 +552,10 @@ class Menu {
         resetButtons(buttons);
         resetButtons(settingsButtons);
         resetButtons(trackButtons);
+        
+        // Stop game music and resume menu music
+        stopGameMusic();
+        resumeMusic();
     }
     
     // Pour les transitions
@@ -503,6 +631,7 @@ class Menu {
             scale(currentScale);
             
             int finalBaseColor = defaultColor;
+            int finalHoverColor = hoverColor;
             boolean ignoreHoverLerp = false;
 
             // Logique spécifique Freddy Mode
@@ -519,9 +648,14 @@ class Menu {
                 }
                 ignoreHoverLerp = true;
             }
+            // Si freddy mode est activé, tous les autres boutons deviennent rouges
+            else if (freddyEnabled) {
+                finalBaseColor = color(150, 0, 0);
+                finalHoverColor = color(200, 0, 0);
+            }
 
             // Interpolate color based on hover
-            int currentColor = ignoreHoverLerp ? finalBaseColor : lerpColor(finalBaseColor, hoverColor, hoverProgress);
+            int currentColor = ignoreHoverLerp ? finalBaseColor : lerpColor(finalBaseColor, finalHoverColor, hoverProgress);
             
             // Lueur
             if (glowIntensity > 5 && (freddyEnabled || !label.equals("FLASH"))) {

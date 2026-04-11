@@ -1,3 +1,5 @@
+import processing.sound.*;
+
 Joueur joueur;
 Joueur bot;
 Environment env;
@@ -63,32 +65,39 @@ void initGameObjects() {
     bot = new Joueur(track, true);
     shader = new Shader();
     tribunes = new TribunesManager(track, terrain, 10, 350);
-    freddy = new Freddy(track);
+    freddy = new Freddy(this, track);
 }
 
 void setup() {
     // size(1200, 800, P3D);
     fullScreen(P3D);
     frameRate(FRAME_RATE);
-    menu = new Menu(new PVector(100, 0, 100), new PVector(0, 0, 0));
+    menu = new Menu(this, new PVector(100, 0, 100), new PVector(0, 0, 0));
 }
 
 void draw() {
-    background(255);
+    if (showMenu && menu.freddyEnabled) {
+        background(15, 10, 15); // Dark background for freddy mode menu
+    } else {
+        background(0, 120, 255);
+    }
 
     if (showMenu) {
         menu.draw();
         return;
     }
 
-    if (fog) {
-        if (isNight) {
+    boolean effectiveNight = isNight || menu.freddyEnabled;
+    boolean effectiveFog = fog || menu.freddyEnabled;
+    
+    if (effectiveFog) {
+        if (effectiveNight) {
             background(10, 10, 12); // Très sombre/presque noir
         } else {
             background(230, 178, 76); // Jaune/Orange désertique
         }
     } else {
-        if (isNight) background(0); // Nuit classique
+        if (effectiveNight) background(0); // Nuit classique
         else background(255);       // Jour classique
     }
 
@@ -96,7 +105,7 @@ void draw() {
     env.draw(joueur.getPos());
    
     joueur.draw();
-    bot.draw();
+    if (!menu.freddyEnabled) bot.draw();
     
     // terrain
     terrain.draw();
@@ -130,7 +139,7 @@ void draw() {
     hint(ENABLE_DEPTH_TEST);
 
     // ne feront quelque chose que si le mode freddy est activé
-    freddy.update(joueur.getIndex(), isNight, menu.freddyEnabled);
+    freddy.update(joueur.getIndex(), effectiveNight, menu.freddyEnabled);
     freddy.draw(joueur.getPos());
     freddy.drawScreamer();
 }
@@ -152,8 +161,9 @@ void keyPressed() {
     if (key == 'a' || key == 'q') left = true; // tourner gauche
     if (key == 'd') right = true; // tourner droite
     if (key == 'm') drift = true;
-    if (key == 'n') isNight = !isNight;
-    if (key == 'b') fog = !fog;
+    // Can't toggle night mode when freddy mode is enabled
+    if (key == 'n' && !menu.freddyEnabled) isNight = !isNight;
+    if (key == 'b' && !menu.freddyEnabled) fog = !fog;
     if (key == 'c') {
         cameraMode = (cameraMode + 1) % 3;
     }

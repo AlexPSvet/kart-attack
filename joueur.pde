@@ -93,7 +93,7 @@ class Joueur {
             specular(255);
             shininess(20);
             */
-            shader.setup(2, false);
+            shader.setup(1, false);
             shape(model);
             resetShader();
             popMatrix();
@@ -326,6 +326,8 @@ class Joueur {
                     0, 1, 0
                 );
             }
+
+            shader.updateCameraView();
         }
 
         car.draw();

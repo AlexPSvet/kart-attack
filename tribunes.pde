@@ -282,9 +282,9 @@ class Tribune {
         if (isNight) tint(10,10,10);
         else noTint();
 
-        //shader.setup(3, false);
+        shader.setup(3, false);
         shape(tribuneShape);
-        //resetShader();
+        resetShader();
         popMatrix();
 
         shader.setup(3, false);

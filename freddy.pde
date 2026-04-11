@@ -1,6 +1,8 @@
 class Freddy {
+    private PApplet sketch;
     private PShape model;
     private PImage screamerImg;
+    private SoundFile jumpscareSound;
 
     private Track track;
 
@@ -10,12 +12,12 @@ class Freddy {
 
     private boolean flash = menu.flash;
 
-    private int spawnIndex;
+    private ArrayList<PVector> points;
     private PVector position;
 
-    private float speed = 40;
+    private float speed = 23;
     private float triggerDistance = 3000;
-    private float killDistance = 80;
+    private float killDistance = 150;
 
     private int cooldown = 0;
     private int cooldownMax = 2000; // frames
@@ -24,76 +26,90 @@ class Freddy {
     private long screamerStartTime = 0;
     private int screamerDuration = 3000; // durée en millisecondes (3 secondes)
 
-    public Freddy(Track track) {
+    public Freddy(PApplet sketch, Track track) {
+        this.sketch = sketch;
         this.track = track;
+        this.points = track.getTrackPoints();
         model = loadShape("ressources/freddy/freddy.obj");
-        model.scale(10);
+        model.scale(20);
         screamerImg = loadImage("ressources/freddy/screamer.png");
+        jumpscareSound = new SoundFile(sketch, "ressources/audio/freddyJumpscare.mp3");
     }
 
     public void update(int playerIndex, boolean isNight, boolean freddyEnabled) {
-
         if (!isNight || !freddyEnabled || isCountingDown) return;
 
         if (cooldown > 0) {
             cooldown--;
             return;
         }
-        if (!active && random(1) < 0.002) {
-            spawn(playerIndex);
+        float randomValue = random(1);
+        println("Freddy spawn chance: " + randomValue);
+        if (!active && randomValue < 0.1) {
+            spawn();
         }
 
         if (!active) return;
 
-        PVector playerPos = track.getTrackPoints().get(playerIndex);
+        // Get player position
+        PVector playerPos = points.get(playerIndex);
         float dist = PVector.dist(position, playerPos);
 
-        if (dist < triggerDistance) {
-            attacking = true;
-        }
-
         if (attacking) {
-            // fonce vers le joueur
-            PVector dir = PVector.sub(playerPos, position);
-            dir.normalize();
-            position.add(PVector.mult(dir, speed));
+            // Move towards player with frame rate adjustment
+            float frameAdjust = 60.0 / Math.max(1, frameRate);
+            float movementThisFrame = speed * frameAdjust;
+            
+            PVector direction = PVector.sub(playerPos, position);
+            direction.y = 0; // Only move on XZ plane
+            direction.normalize();
+            
+            // Update position
+            position.add(PVector.mult(direction, movementThisFrame));
+            
+            // Keep freddy at terrain height
+            float terrainHeight = terrain.getHeightAt(position.x, position.z);
+            position.y = terrainHeight;
         }
 
-        // active le screamer si assez proche
+        // Check distance for screamer
         if (dist < killDistance && !screamerActive) {
             screamer = true;
             triggerScreamer();
         }
     }
 
-    private void spawn(int playerIndex) {
-        int size = track.getTrackPoints().size();
-        int offset = int(random(200, 400));
-
-        spawnIndex = (playerIndex + offset) % size;
-        position = track.getTrackPoints().get(spawnIndex).copy();
+    private void spawn() {
+        // Random position anywhere on the terrain
+        float randomX = random(-12500, 12500);
+        float randomZ = random(-12500, 12500);
+        position = new PVector(randomX, 0, randomZ);
 
         active = true;
-        attacking = false;
+        attacking = true;
         screamer = false;
     }
 
     public void draw(PVector playerPos) {
         if (!active || screamerActive) return;
 
-        // Calcul de la direction pour orienter freddy
+        // Calculate direction towards player
         PVector dir = PVector.sub(playerPos, position);
-        dir.y = 0;
         dir.normalize();
-        float angleY = atan2(dir.x, dir.z);
 
-        // affichage de freddy
+        // Get terrain height at current position
+        float offsetY = -145;
+        float terrainHeight = terrain.getHeightAt(position.x, position.z) + offsetY;
+
+        // Draw freddy model
         pushMatrix();
-        float modelOffsetY = 200; // pour ajuster
-        translate(position.x, -terrain.getHeightAt(position.x, position.z) - modelOffsetY, position.z);
+        // println("Drawing Freddy at: " + position + " with terrain height: " + terrainHeight);
+        translate(position.x, terrainHeight, position.z);
         rotateZ(PI);
-        rotateY(angleY);
+        rotateY(atan2(dir.x, dir.z));
+        shader.setup(3, false);
         shape(model);
+        resetShader();
         popMatrix();
     }
 
@@ -102,6 +118,7 @@ class Freddy {
 
         hint(DISABLE_DEPTH_TEST);
         camera(); // remet la caméra par défaut
+        
         imageMode(CORNER); // coin supérieur gauche
         image(screamerImg, 0, 0, width, height);
 
@@ -131,6 +148,10 @@ class Freddy {
     public void triggerScreamer() {
         screamerActive = true;
         screamerStartTime = millis();
+        // Play jumpscare sound
+        if (jumpscareSound != null) {
+            jumpscareSound.play();
+        }
     }
 
     public boolean isScreamer() {

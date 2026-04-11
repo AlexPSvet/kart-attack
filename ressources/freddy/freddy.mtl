@@ -144,12 +144,12 @@ illum 2
 newmtl Material.033
 Ns 250.000000
 Ka 0.665455 0.665455 0.665455
+Kd 0.4 0.2 0.1
 Ks 0.500000 0.500000 0.500000
 Ke 0.000000 0.000000 0.000000
 Ni 1.450000
 d 1.000000
 illum 3
-map_Kd textures.jpg
 
 newmtl Material.034
 Ns 250.000000

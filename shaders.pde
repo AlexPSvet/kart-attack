@@ -3,11 +3,19 @@ class Shader {
 
     private PVector sunPosition = new PVector(1000, 1000, 1000);
     private PVector moonPosition = new PVector(-1000, 1000, -1000);
+    
+    // Store camera view matrix at start of frame
+    private PMatrix3D cameraView;
 
     Shader() {
         shader = loadShader("ressources/shaders/shader.frag", "ressources/shaders/shader.vert");
     }
 
+    // Call this at the start of draw() to capture camera view matrix
+    public void updateCameraView() {
+        cameraView = (PMatrix3D) getMatrix();
+    }
+    
     private void setup(int materialType, boolean hasTexture) {
         // Material type
         shader.set("materialType", materialType);
@@ -16,9 +24,16 @@ class Shader {
         shader.set("isNight", isNight);
         shader.set("isFog", fog);
         shader.set("hasTexture", hasTexture);
+        shader.set("freddyEnabled", menu.freddyEnabled);
+        
+        // Fog intensity - higher when freddy mode is enabled
+        float fogIntensity = menu.freddyEnabled ? 0.01 : 0.001;
+        shader.set("fogIntensity", fogIntensity);
+        PVector fogNightColor = menu.freddyEnabled ? new PVector(0.05, 0.02, 0.02) : new PVector(0.02, 0.02, 0.03);
+        shader.set("fogNightColor", fogNightColor.x, fogNightColor.y, fogNightColor.z);
 
-        // Get current modelview
-        PMatrix3D mv = (PMatrix3D) getMatrix();
+        // Use stored camera view matrix for all lighting calculations
+        PMatrix3D mv = cameraView != null ? cameraView : (PMatrix3D) getMatrix();
 
         // Celestial body
         PVector celestialWorld = isNight ? moonPosition : sunPosition;
@@ -57,7 +72,7 @@ class Shader {
             PVector carViewPos = worldToView(carWorldPos, mv);
             PVector carViewDir = worldDirToViewDir(carDir, mv);
 
-            shader.set("car2On", isNight);
+            shader.set("car2On", isNight && !menu.freddyEnabled);
             shader.set("car2Pos", carViewPos.x, carViewPos.y, carViewPos.z);
             shader.set("car2Dir", carViewDir.x, carViewDir.y, carViewDir.z);
         } else {

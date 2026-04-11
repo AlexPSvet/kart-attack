@@ -4,7 +4,7 @@ precision mediump float;
 
 // Varyings from vertex shader
 varying vec3 viewPos;       // view-space position
-varying vec3 worldNormal;   // transformed normal from vertex shader
+varying vec3 viewNormal;    // view-space normal from vertex shader
 varying vec2 fragTexCoord;
 varying vec4 vertColor;
 
@@ -14,6 +14,8 @@ uniform bool hasTexture;
 uniform int materialType;
 uniform bool isNight;
 uniform bool isFog;
+uniform float fogIntensity;
+uniform bool freddyEnabled;
 
 // Celestial light in view space
 uniform vec3 celestialPos;
@@ -45,9 +47,7 @@ const vec3 HEADLIGHT_COLOR = vec3(1.0, 0.95, 0.85);
 
 // Fog settings
 const vec3 FOG_DAY_COLOR = vec3(214.0/255.0, 167.0/255.0, 15.0/255.0);
-const vec3 FOG_NIGHT_COLOR = vec3(0.02, 0.02, 0.03);
-const float FOG_DENSITY_DAY = 0.0005;
-const float FOG_DENSITY_NIGHT = 0.001;
+uniform vec3 fogNightColor;
 
 float calculateSpotlight(vec3 lightPos, vec3 lightDir, vec3 surfacePos, vec3 surfaceNormal) {
     vec3 toLight = lightPos - surfacePos;
@@ -64,16 +64,25 @@ float calculateSpotlight(vec3 lightPos, vec3 lightDir, vec3 surfacePos, vec3 sur
     float spotAngle = dot(spotDirection, lightToSurface);
     float coneCos = cos(headlightAngle);
     
-    if (spotAngle < coneCos) return 0.0;
+    float attenuation = 1.0 / (1.0 + 0.000001 * distance * distance);
+
+    // In freddy mode, add falloff light even outside the main cone
+    if (spotAngle < coneCos) {
+        if (freddyEnabled) {
+            // Base visibility + angle-based enhancement
+            float baseLight = 0.1; // Minimum visibility everywhere
+            float diffuse = abs(dot(surfaceNormal, toLightDir)) * 0.3 + 0.7;
+            return baseLight * diffuse * attenuation;
+        }
+        return 0.0;
+    }
     
     float spotEffect = pow(spotAngle, headlightConcentration);
     
-    // Distance attenuation
-    float attenuation = 1.0 / (1.0 + 0.000001 * distance * distance);
-    
-    float diffuse = max(dot(surfaceNormal, toLightDir), 0.0);
-    
-    return diffuse * spotEffect * attenuation;
+    // In freddy mode, light surfaces from both sides with smooth falloff
+    float diffuse;
+    diffuse = abs(dot(surfaceNormal, toLightDir)) * 0.9 + 0.1;
+    return diffuse * attenuation;
 }
 
 void main() {
@@ -85,7 +94,7 @@ void main() {
         baseColor = desertColor * texColor.rgb;
     }
     
-    vec3 normal = normalize(worldNormal);
+    vec3 normal = normalize(viewNormal);
     
     // Ambient light
     float ambientStrength;
@@ -109,10 +118,10 @@ void main() {
     // Fog in view space
     if (isFog) {
         float dist2 = dot(viewPos, viewPos);
-        float fogDensity = isNight ? FOG_DENSITY_NIGHT : FOG_DENSITY_DAY;
+        float fogDensity = fogIntensity;
         float fogFactor = 1.0 - exp(-fogDensity * fogDensity * dist2);
         fogFactor = clamp(fogFactor, 0.0, 1.0);
-        vec3 fogColor = isNight ? FOG_NIGHT_COLOR : FOG_DAY_COLOR;
+        vec3 fogColor = isNight ? fogNightColor : FOG_DAY_COLOR;
         finalColor = mix(finalColor, fogColor, fogFactor);
     }
     
