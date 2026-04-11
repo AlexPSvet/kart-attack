@@ -15,15 +15,22 @@ class Track {
     private Terrain terrain; // Reference to terrain for height adjustment
     private float heightOffset = -50; // Offset above terrain - negative Y is up
 
-    public Track(ArrayList<PVector> points, float width, Terrain terrain) {
+    boolean useBezier;
+
+    public Track(ArrayList<PVector> points, float width, Terrain terrain, boolean useBezier) {
         this.points = points;
         trackWidth = width;
         this.terrain = terrain;
         trackPoints = new ArrayList<PVector>();
         trackTexDay = buildTex(texWidth, texHeight, false);
         trackTexNight = buildTex(texWidth, texHeight, true);
-        trackShapeDay = build_trackShape(trackTexDay);
-        trackShapeNight = build_trackShape(trackTexNight);
+        if (useBezier) {
+            trackShapeDay = build_trackShape2(trackTexDay);
+            trackShapeNight = build_trackShape2(trackTexNight);
+        } else {
+            trackShapeDay = build_trackShape(trackTexDay);
+            trackShapeNight = build_trackShape(trackTexNight);
+        }
     }
 
     public float getTrackWidth() { return trackWidth; }

@@ -11,6 +11,7 @@ ArrayList<PVector> pts;
 Freddy freddy;
 Shader shader;
 
+boolean useBezier = false;
 boolean forward, backward, left, right, drift; // Movement direction variables
 boolean isNight; // mode nuit
 boolean fog = false;
@@ -42,7 +43,7 @@ void initGameObjects() {
     env = new Environment();
     terrain = new Terrain(25000, 25000, 50, 0.015, 350, gameMode);
     miniMap = new MiniMap(terrain, 200, 10);
-    track = new Track(pts, 250, terrain);
+    track = new Track(pts, 250, terrain, useBezier);
     PVector startPos = track.getTrackPoints().get(0).copy();
     PVector nextPos = track.getTrackPoints().get(1);
 
@@ -69,13 +70,6 @@ void setup() {
     // size(1200, 800, P3D);
     fullScreen(P3D);
     frameRate(FRAME_RATE);
-
-    // pts = buildCircularTrack(500, 30);
-    pts = build1stTrackcurvePoint();
-    //pts = build1stTrack(); activer si on utilise les courbes de bezier
-    // Create terrain first so track can follow it
-    //env = new Environment();
-
     menu = new Menu(new PVector(100, 0, 100), new PVector(0, 0, 0));
 }
 

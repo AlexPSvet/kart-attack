@@ -8,40 +8,28 @@ class Menu {
     public boolean freddyEnabled = false;
     public boolean flash = false;
     
-    // Menu buttons
+    // Listes de boutons
     private ArrayList<MenuButton> buttons;
+    private ArrayList<MenuButton> settingsButtons;
+    private ArrayList<MenuButton> trackButtons;
     
-    // Menu state
+    // État du menu
     private float menuAlpha = 0;
     private boolean isTransitioning = false;
     private float transitionProgress = 0;
     private boolean showSettings = false;
+    private boolean showTrackSelection = false;
+    private GameMode pendingMode = null;
 
-    // Menu positioning (center-left)
+    // Positionnement
     private float menuX;
     private float menuY;
-    private final float MENU_OFFSET_X = -220; // Offset from center to place at center-left
+    private final float MENU_OFFSET_X = -220; 
     
-    // Colors - Racing game theme
-    private final int TITLE_COLOR = color(255, 215, 0); // Gold
+    // Couleurs thématiques
+    private final int TITLE_COLOR = color(255, 215, 0); // Or
     private final int BG_COLOR = color(15, 15, 25, 220);
-    private final int ACCENT_COLOR = color(255, 100, 0); // Racing orange
-
-    // Paramètres du panneau setting
-    float panelWidth = 450;
-    float panelHeight = 400;
-    float panelCenterX = width / 2;
-    float panelCenterY = height / 2;
-
-    // paramètres pour les boutons dans setting 
-    float buttonWidth = 140;
-    float buttonHeight = 50;
-    float spacing = 80;
-
-    // positionnement haut/bas dans le panneau setting
-    float freddyY = height / 2 - 50;
-    float flashY = freddyY + spacing;
-    float closeY = panelCenterY + panelHeight / 2 - 50;
+    private final int ACCENT_COLOR = color(255, 100, 0); // Orange Racing
 
     public Menu(PVector camPos, PVector focusPos) {
         this.camPos = camPos;
@@ -53,7 +41,10 @@ class Menu {
         freddy = loadShape("ressources/freddy/freddy.obj");
         freddy.scale(40);
         setupMenu();
+        setupPanels();
     }
+
+    /* Création des boutons pour le menu et les sous-menus */
 
     private void setupMenu() {
         buttons = new ArrayList<MenuButton>();
@@ -87,6 +78,77 @@ class Menu {
         ));
     }
 
+    private void setupPanels() {
+        settingsButtons = new ArrayList<MenuButton>();
+        // Les couleurs par défaut ici seront écrasées par la logique dans MenuButton
+        settingsButtons.add(new MenuButton(
+            0, -80, 200, 50,
+            "FREDDY MODE",
+            0, 0, 0,
+            null
+        ));
+
+        settingsButtons.add(new MenuButton(
+            0, 0, 200, 50,
+            "FLASH",
+            0, 0, 0,
+            null
+        ));
+
+        settingsButtons.add(new MenuButton(
+            0, 100, 200, 50,
+            "CLOSE",
+            color(200, 50, 50),
+            color(150, 30, 30),
+            color(255, 80, 80),
+            null
+        ));
+
+        trackButtons = new ArrayList<MenuButton>();
+        trackButtons.add(new MenuButton(
+            0, -40, 220, 60,
+            "CURVE",
+            color(0, 150, 255),
+            color(0, 100, 180),
+            color(100, 200, 255),
+            null
+        ));
+
+        trackButtons.add(new MenuButton(
+            0, 40, 220, 60,
+            "BEZIER",
+            color(255, 150, 0),
+            color(200, 120, 0),
+            color(255, 200, 120),
+            null
+        ));
+
+        trackButtons.add(new MenuButton(
+            0, 140, 220, 60,
+            "BACK",
+            color(200, 50, 50),
+            color(150, 30, 30),
+            color(255, 80, 80),
+            null
+        ));
+    }
+
+    /* Utilitaires pour les listes de boutons */
+
+    private void updateButtons(ArrayList<MenuButton> list) {
+        for (MenuButton b : list) b.update(menuX, menuY);
+    }
+
+    private void drawButtons(ArrayList<MenuButton> list) {
+        for (MenuButton b : list) b.draw();
+    }
+
+    private void resetButtons(ArrayList<MenuButton> list) {
+        for (MenuButton b : list) b.reset();
+    }
+
+    /* Dessin des menus */
+
     public void update() {
         // Update menu position
         menuX = width / 2 + MENU_OFFSET_X;
@@ -97,9 +159,13 @@ class Menu {
             menuAlpha = lerp(menuAlpha, 255, 0.05);
         }
         
-        // Update all buttons
-        for (MenuButton btn : buttons) {
-            btn.update(menuX, menuY);
+        // Update uniquement le menu actif
+        if (showSettings) {
+            updateButtons(settingsButtons);
+        } else if (showTrackSelection) {
+            updateButtons(trackButtons);
+        } else {
+            updateButtons(buttons);
         }
         
         // Handle transition
@@ -118,36 +184,9 @@ class Menu {
         if (freddyEnabled) {
             drawFreddy();
         }
-        if (showSettings) {
-            drawSettings();
-        }
-        else {
-            update();
-            drawMainMenu();
-            startGame();
-        }
-    }
-
-    private void drawMap() {
-        pushMatrix();
-        translate(focusPos.x, focusPos.y + 15, focusPos.z);
-        rotateZ(PI);
-        shape(mapShape);
-        popMatrix();
-    }
-
-    private void setCamera() {
-        camPos.x = (cos(frameCount * 0.01f) + 1) * 150 + focusPos.x + 200;
-        camPos.y = -250;
-        camPos.z = (sin(frameCount * 0.01f) + 1) * 150 + focusPos.z + 200;
-        camera(
-            camPos.x, camPos.y, camPos.z,
-            focusPos.x - 250, focusPos.y, focusPos.z,
-            0, 1, 0
-        );
-    }
-
-    private void drawMainMenu() {
+        
+        update(); // Mise à jour des positions et animations
+        
         hint(DISABLE_DEPTH_TEST);
         pushMatrix();
         camera();
@@ -161,12 +200,17 @@ class Menu {
         // Draw background panel
         drawMenuBackground();
         
-        // Draw title with glow effect
-        drawTitle();
-        
-        // Draw all buttons
-        for (MenuButton btn : buttons) {
-            btn.draw();
+        if (showSettings) {
+            drawSubMenuTitle("SETTINGS");
+            drawButtons(settingsButtons);
+        } else if (showTrackSelection) {
+            drawSubMenuTitle("SELECT TRACK");
+            drawButtons(trackButtons);
+        } else {
+            // Draw title with glow effect
+            drawTitle();
+            drawButtons(buttons);
+            startGame();
         }
 
         popMatrix();
@@ -221,6 +265,35 @@ class Menu {
         popStyle();
     }
 
+    private void drawMap() {
+        pushMatrix();
+        translate(focusPos.x, focusPos.y + 15, focusPos.z);
+        rotateZ(PI);
+        shape(mapShape);
+        popMatrix();
+    }
+
+    private void setCamera() {
+        camPos.x = (cos(frameCount * 0.01f) + 1) * 150 + focusPos.x + 200;
+        camPos.y = -250;
+        camPos.z = (sin(frameCount * 0.01f) + 1) * 150 + focusPos.z + 200;
+        camera(
+            camPos.x, camPos.y, camPos.z,
+            focusPos.x - 250, focusPos.y, focusPos.z,
+            0, 1, 0
+        );
+    }
+
+    // Pour afficher un titre simple dans les sous-menus
+    private void drawSubMenuTitle(String txt) {
+        pushStyle();
+        textAlign(CENTER, CENTER);
+        fill(255, menuAlpha);
+        textSize(32);
+        text(txt, menuX, menuY - 180);
+        popStyle();
+    }
+
     private void drawCar() {
         pushMatrix();
         translate(focusPos.x, focusPos.y, focusPos.z);
@@ -244,80 +317,56 @@ class Menu {
         popMatrix();
     }
 
-    private void drawSettings() {
-        hint(DISABLE_DEPTH_TEST);
-        camera();
-        // overlay pour le background
-        pushStyle();
-        rectMode(CENTER);
-        fill(0, 180);
-        rect(panelCenterX, panelCenterY, width, height);
-        popStyle();
+    /* S'occupe des clics fait par le joueur */
 
-        // Panel principal
-        rectMode(CENTER);
-        fill(20, 20, 30, 240);
-        rect(panelCenterX, panelCenterY, panelWidth, panelHeight, 15);
-
-        // Titre
-        fill(255);
-        textAlign(CENTER, CENTER);
-        textSize(32);
-        text("SETTINGS", panelCenterX, panelCenterY - panelHeight / 2 + 50);
-
-        // Freddy Mode
-        textSize(20);
-        text("Freddy Mode", panelCenterX, freddyY - buttonHeight / 2 - 10); // texte juste au-dessus du bouton
-        fill(freddyEnabled ? color(0, 200, 0) : color(200, 0, 0));
-        rect(panelCenterX, freddyY, buttonWidth, buttonHeight, 12);
-        fill(255);
-        text(freddyEnabled ? "ON" : "OFF", panelCenterX, freddyY); // centré dans le bouton
-
-        // flash screamer
-        text("Flash Screamer", panelCenterX, flashY - buttonHeight / 2 - 10); // texte juste au-dessus du bouton
-        fill(freddyEnabled ? (flash ? color(0, 200, 0) : color(200, 0, 0)) : color(120)); // gris si Freddy off
-        rect(panelCenterX, flashY, buttonWidth, buttonHeight, 12);
-        fill(255);
-        text(flash ? "YES" : "NO", panelCenterX, flashY); // centré dans le bouton
-
-        // Close
-        fill(200, 50, 50);
-        rect(panelCenterX, closeY, buttonWidth, buttonHeight, 12);
-        fill(255);
-        text("CLOSE", panelCenterX, closeY);
-
-        hint(ENABLE_DEPTH_TEST);
-    }
-
-    private void handleSettingsClick() {
-        // Freddy Mode
-        if (mouseX > panelCenterX - buttonWidth / 2 && mouseX < panelCenterX + buttonWidth / 2 &&
-            mouseY > freddyY - buttonHeight / 2 && mouseY < freddyY + buttonHeight / 2) {
-            freddyEnabled = !freddyEnabled;
-            if (!freddyEnabled) flash = false; // désactive flash si freddy est désactivé
-        }
-
-        // Flash Screamer
-        if (freddyEnabled) { // cliquable seulement si Freddy activé
-            if (mouseX > panelCenterX - buttonWidth / 2 && mouseX < panelCenterX + buttonWidth / 2 &&
-                mouseY > flashY - buttonHeight / 2 && mouseY < flashY + buttonHeight / 2) {
-                flash = !flash;
-            }
-        }
-
-        // Close
-        if (mouseX > panelCenterX - buttonWidth / 2 && mouseX < panelCenterX + buttonWidth / 2 &&
-            mouseY > closeY - buttonHeight / 2 && mouseY < closeY + buttonHeight / 2) {
-            showSettings = false;
-        }
-    }
-
-    public void handleMouseClick() {
+    /**
+    * Gère les clics pour les menus settings et de sélection de circuit.
+    * @return true si un menu était actif et a consommé le clic, false sinon.
+    */
+    private boolean handleSubMenus() {
         if (showSettings) {
-            handleSettingsClick(); // gère seulement les clics dans le panneau
-            return; // on sort, pas de clic sur le menu principal
+            for (MenuButton b : settingsButtons) {
+                if (b.isHovered) {
+                    if (b.label.equals("FREDDY MODE")) {
+                        freddyEnabled = !freddyEnabled;
+                        if (!freddyEnabled) flash = false;
+                    } else if (b.label.equals("FLASH") && freddyEnabled) {
+                        flash = !flash;
+                    } else if (b.label.equals("CLOSE")) {
+                        showSettings = false;
+                    }
+                }
+            }
+            return true;
         }
 
+        if (showTrackSelection) {
+            for (MenuButton b : trackButtons) {
+                if (b.isHovered) {
+                    if (b.label.equals("CURVE")) {
+                        pts = build1stTrackcurvePoint();
+                        useBezier = false;
+                        showTrackSelection = false;
+                        startTransition();
+                    } else if (b.label.equals("BEZIER")) {
+                        pts = build1stTrack();
+                        useBezier = true;
+                        showTrackSelection = false;
+                        startTransition();
+                    } else if (b.label.equals("BACK")) {
+                        showTrackSelection = false;
+                    }
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /**
+    * Gère les clics sur les boutons standards du menu principal.
+    */
+    private void handleMainMenuButtons() {
         for (MenuButton btn : buttons) {
             if (btn.isHovered) {
                 if (btn.label.equals("SETTINGS")) {
@@ -327,21 +376,27 @@ class Menu {
 
                 if (btn.mode != null) {
                     btn.onClick();
-                    gameMode = btn.mode;
-                    startTransition();
+                    pendingMode = btn.mode;
+                    showTrackSelection = true;
                     return;
                 }
             }
         }
     }
-    
-    private void startTransition() {
-        isTransitioning = true;
-        transitionProgress = 0;
+
+    public void handleMouseClick() {
+        if (handleSubMenus()) {
+            return;
+        }
+        // Si aucun sous-menu n'était actif, on gère les boutons du menu principal
+        handleMainMenuButtons();
     }
+
+    /* Démarrer et réinitialiser la partie */
 
     public void startGame() {
         if (transitionProgress >= 1.0) {
+            gameMode = pendingMode;
             isNight = false;
             initGameObjects();
             showMenu = false;
@@ -370,18 +425,18 @@ class Menu {
         menuAlpha = 0;
         isTransitioning = false;
         transitionProgress = 0;
-
-        // Reset boutons (IMPORTANT)
-        for (MenuButton btn : buttons) {
-            btn.currentScale = 1.0;
-            btn.targetScale = 1.0;
-            btn.glowIntensity = 0;
-            btn.hoverProgress = 0;
-            btn.isHovered = false;
-        }
+        resetButtons(buttons);
+        resetButtons(settingsButtons);
+        resetButtons(trackButtons);
     }
     
-    // Easing function for smooth transitions
+    // Pour les transitions
+
+    private void startTransition() {
+        isTransitioning = true;
+        transitionProgress = 0;
+    }
+
     private float easeInOutCubic(float t) {
         return t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2;
     }
@@ -411,6 +466,10 @@ class Menu {
             this.hoverColor = hoverCol;
             this.activeColor = activeCol;
             this.mode = mode;
+        }
+        
+        void reset() {
+            currentScale = 1.0; targetScale = 1.0; glowIntensity = 0; hoverProgress = 0; isHovered = false;
         }
         
         void update(float menuX, float menuY) {
@@ -443,10 +502,31 @@ class Menu {
             translate(menuX + x, menuY + y);
             scale(currentScale);
             
-            // Draw glow effect when hovered
-            if (glowIntensity > 5) {
+            int finalBaseColor = defaultColor;
+            boolean ignoreHoverLerp = false;
+
+            // Logique spécifique Freddy Mode
+            if (label.equals("FREDDY MODE")) {
+                finalBaseColor = freddyEnabled ? color(0, 200, 0) : color(200, 0, 0);
+                ignoreHoverLerp = true; // Garde la couleur fixe
+            }
+            // Logique spécifique Flash
+            else if (label.equals("FLASH")) {
+                if (!freddyEnabled) {
+                    finalBaseColor = color(100); // gris si freddy est désactivé
+                } else {
+                    finalBaseColor = flash ? color(0, 200, 0) : color(200, 0, 0);
+                }
+                ignoreHoverLerp = true;
+            }
+
+            // Interpolate color based on hover
+            int currentColor = ignoreHoverLerp ? finalBaseColor : lerpColor(finalBaseColor, hoverColor, hoverProgress);
+            
+            // Lueur
+            if (glowIntensity > 5 && (freddyEnabled || !label.equals("FLASH"))) {
                 noStroke();
-                fill(activeColor, glowIntensity * 0.3);
+                fill(label.equals("CLOSE") || label.equals("BACK") ? activeColor : currentColor, glowIntensity * 0.3);
                 rectMode(CENTER);
                 rect(0, 0, width + 20, height + 20, 12);
             }
@@ -454,9 +534,7 @@ class Menu {
             // Draw button background
             rectMode(CENTER);
             noStroke();
-            
-            // Interpolate color based on hover
-            int currentColor = lerpColor(defaultColor, hoverColor, hoverProgress);
+
             fill(currentColor, menuAlpha);
             rect(0, 0, width, height, 10);
             
@@ -466,21 +544,14 @@ class Menu {
             noFill();
             rect(0, 0, width, height, 10);
             
-            // Draw racing stripe accent
-            if (isHovered) {
-                strokeWeight(4);
-                stroke(TITLE_COLOR, menuAlpha * 0.8);
-                line(-width/2 + 10, -height/2 + 5, width/2 - 10, -height/2 + 5);
-            }
-            
-            // Draw label
+            // Draw Label
             textAlign(CENTER, CENTER);
-            textSize(24);
+            textSize(label.length() > 10 ? 18 : 22);
             fill(255, menuAlpha);
-            text(label, 0, 2);
+            text(label, 0, 0);
             
-            // Draw speed lines when hovered
-            if (isHovered) {
+            // Lignes de vitesse au survol (sauf si flash n'est pas activé)
+            if (isHovered && (!label.equals("FLASH") || freddyEnabled)) {
                 drawSpeedLines();
             }
             
