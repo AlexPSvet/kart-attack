@@ -99,7 +99,7 @@ class Freddy {
         dir.normalize();
 
         // Get terrain height at current position
-        float offsetY = -145;
+        float offsetY = -160;
         float terrainHeight = terrain.getHeightAt(position.x, position.z) + offsetY;
 
         // Draw freddy model

@@ -282,7 +282,6 @@ class Tribune {
         if (isNight) tint(10,10,10);
         else noTint();
 
-        
         shader.setup(3, false);
         shape(tribuneShape);
         resetShader();

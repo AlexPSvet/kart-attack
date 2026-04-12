@@ -80,7 +80,7 @@ class MiniMap {
         }
 
         // Dessiner la voiture du joueur
-        for (int i = 0; i < playerPos.length; i++) {
+        for (int i = 0; menu.freddyEnabled ? i < 1 : i < playerPos.length; i++) {
             pushMatrix();
             PVector pos = playerPos[i];
             float carX = map(pos.x, -terrain.w/2, terrain.w/2, -size/2, size/2);

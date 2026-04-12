@@ -69,8 +69,9 @@ void initGameObjects() {
 }
 
 void setup() {
-    // size(1200, 800, P3D);
-    fullScreen(P3D);
+    size(1280, 720, P3D);
+    // fullScreen(P3D);
+    surface.setResizable(true);
     frameRate(FRAME_RATE);
     menu = new Menu(this, new PVector(100, 0, 100), new PVector(0, 0, 0));
 }
@@ -133,7 +134,7 @@ void draw() {
     pushMatrix();
     camera();
     miniMap.setPlayer(joueur.car.getPosition(), joueur.car.rotation.y, 0);
-    miniMap.setPlayer(bot.car.getPosition(), bot.car.rotation.y, 1);
+    if (!menu.freddyEnabled) miniMap.setPlayer(bot.car.getPosition(), bot.car.rotation.y, 1);
     miniMap.draw(track.getTrackPoints(), track.getTrackWidth());
     popMatrix();
     hint(ENABLE_DEPTH_TEST);

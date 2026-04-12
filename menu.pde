@@ -57,7 +57,7 @@ class Menu {
         
         // Start with main theme
         currentTheme = mainTheme;
-        currentTheme.loop();
+        resumeMusic();
         
         setupMenu();
         setupPanels();
@@ -72,14 +72,14 @@ class Menu {
                 currentTheme.stop();
             }
             currentTheme = freddyTheme;
-            currentTheme.loop();
+            currentTheme.loop(1, 0.2f);
         } else if (!freddyEnabled && currentTheme != mainTheme) {
             // Switch to main theme
             if (currentTheme != null && currentTheme.isPlaying()) {
                 currentTheme.stop();
             }
             currentTheme = mainTheme;
-            currentTheme.loop();
+            currentTheme.loop(1, 0.2f);
         }
     }
     
@@ -91,7 +91,8 @@ class Menu {
     
     public void resumeMusic() {
         if (currentTheme != null && !currentTheme.isPlaying()) {
-            currentTheme.loop();
+            println("Resuming music: " + (freddyEnabled ? "Freddy Theme" : "Main Theme"));
+            currentTheme.loop(1, 0.2f);
         }
     }
     
@@ -107,7 +108,7 @@ class Menu {
         }
         
         if (gameMusic != null) {
-            gameMusic.loop();
+            gameMusic.loop(1, 0.4f);
         }
     }
     
