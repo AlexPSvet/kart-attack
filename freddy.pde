@@ -104,7 +104,6 @@ class Freddy {
 
         // Draw freddy model
         pushMatrix();
-        // println("Drawing Freddy at: " + position + " with terrain height: " + terrainHeight);
         translate(position.x, terrainHeight, position.z);
         rotateZ(PI);
         rotateY(atan2(dir.x, dir.z));

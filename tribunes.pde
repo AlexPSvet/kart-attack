@@ -13,13 +13,10 @@ class Tribune {
 
     int[] pplPerRowList;
 
-    PVector PointForShaders;
-
     Terrain terrain; // Référence au terrain pour ajuster les murs et position
 
     Tribune(Track track, Terrain terrain, int index, float offsetDist) {
         this.terrain = terrain;
-        PointForShaders = new PVector();
 
         PVector[] frame = track.getFrameAt(index);
 
@@ -246,12 +243,15 @@ class Tribune {
                 pushMatrix();
                 translate(x, animY, z);
 
-                // couleur dynamique
-                fill(
-                    150 + 100*sin(j), // variation selon la position dans la rangée
-                    150 + 100*sin(i), // variation selon le gradin
-                    150 + 100*cos(j) // variation alternative pour créer du relief
-                );
+                if (menu.freddyEnabled) {
+                    fill(255, 0, 0); // rouge pour le mode freddy
+                } else {
+                    fill(
+                        150 + 100*sin(j), // variation selon la position dans la rangée
+                        150 + 100*sin(i), // variation selon le gradin
+                        150 + 100*cos(j) // variation alternative pour créer du relief
+                    );
+                }
                 noStroke();
                 // Taille de la personne variable pour plus de réalisme
                 float size = 20 + abs(sin(j * 3.1 + i)) * 4;
@@ -259,13 +259,6 @@ class Tribune {
                 box(12, size, 12);
                 // On revient au repère du gradin pour la prochaine personne
                 popMatrix();
-                if (i == steps-1 && j == peoplePerRow/2) {
-                    /*pushMatrix();
-                    translate(0, baseY-20, z+200);
-                    sphere(20);
-                    popMatrix();*/
-                    PointForShaders.set(0.0, baseY-20, z+200);
-                }
             }
         }
 
@@ -322,7 +315,6 @@ class TribunesManager {
 
     void draw() {
         for (Tribune t : tribunes) {
-            PointsForShaders.add(t.PointForShaders);
             t.draw();
         }
     }
