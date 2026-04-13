@@ -138,11 +138,11 @@ class Joueur {
                 currentIndexSubSegment += segmentLength;
             }
 
-            // 6. Calcul de la position interpolée (LERP)
+            // Calcul de la position interpolée
             float t = currentIndexSubSegment / max(0.001, segmentLength);
             PVector centerPos = PVector.lerp(start, end, t);
 
-            // 7. Calcul de la direction et du vecteur "Right" pour l'offset latéral
+            // Calcul de la direction et du vecteur right pour l'offset latéral
             // On regarde un peu plus loin pour anticiper le virage (Look-ahead)
             int lookAheadIndex = (currentIndexSegment + 1) % points.size();
             PVector nextPoint = points.get(lookAheadIndex);

@@ -11,7 +11,6 @@ class Shader {
         shader = loadShader("ressources/shaders/shader.frag", "ressources/shaders/shader.vert");
     }
 
-    // Call this at the start of draw() to capture camera view matrix
     public void updateCameraView() {
         cameraView = (PMatrix3D) getMatrix();
     }

@@ -47,7 +47,7 @@ class MiniMap {
             PVector p1 = roadPoints.get(i);
             PVector p2 = roadPoints.get(i + 1);
 
-            // vecteur direction
+            // vecteur directeur
             PVector dir = PVector.sub(p2, p1).normalize();
             PVector up = new PVector(0, 1, 0);
             PVector right = dir.cross(up).normalize().mult(trackWidth/2);

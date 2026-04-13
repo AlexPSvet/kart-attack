@@ -159,6 +159,7 @@ class Track {
         return trackShape;
     }
 
+    /** version avec Bézier */
     public PShape build_trackShape2(PImage tex) {
         int n = points.size();
         PVector vec_sky = new PVector(0, -1, 0);
