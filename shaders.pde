@@ -3,10 +3,9 @@ class Shader {
 
     private PVector sunPosition = new PVector(1000, 1000, 1000);
     private PVector moonPosition = new PVector(-1000, 1000, -1000);
-    
-    // Store camera view matrix at start of frame
-    private PMatrix3D cameraView;
 
+    private PMatrix3D cameraView;
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
     Shader() {
         shader = loadShader("ressources/shaders/shader.frag", "ressources/shaders/shader.vert");
     }
