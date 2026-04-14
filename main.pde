@@ -69,8 +69,8 @@ void initGameObjects() {
 }
 
 void setup() {
-    size(1280, 720, P3D);
-    // fullScreen(P3D);
+    // size(1280, 720, P3D);
+    fullScreen(P3D);
     surface.setResizable(true);
     frameRate(FRAME_RATE);
     menu = new Menu(this, new PVector(100, 0, 100), new PVector(0, 0, 0));

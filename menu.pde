@@ -37,6 +37,7 @@ class Menu {
     
     // Couleurs thématiques
     private final int TITLE_COLOR = color(255, 215, 0); // Or
+    private final int TITLE_FREDDY_COLOR = color(255, 20, 30);
     private final int BG_COLOR = color(15, 15, 25, 220);
     private final int ACCENT_COLOR = color(255, 100, 0); // Orange Racing
 
@@ -342,15 +343,18 @@ class Menu {
         textAlign(CENTER, CENTER);
         textSize(56);
         
+        int titleColor = freddyEnabled ? TITLE_FREDDY_COLOR : TITLE_COLOR;
+
         // Outer glow
-        fill(TITLE_COLOR, menuAlpha * 0.3);
+        fill(titleColor, menuAlpha * 0.3);
+        String title = freddyEnabled ? "KART.EXE" : "KART ATTACK";
         for (int i = 0; i < 3; i++) {
-            text("KART ATTACK", menuX, menuY - 180 + i);
+            text(title, menuX, menuY - 180 + i);
         }
         
         // Main title
-        fill(TITLE_COLOR, menuAlpha);
-        text("KART ATTACK", menuX, menuY - 180);
+        fill(titleColor, menuAlpha);
+        text(title, menuX, menuY - 180);
         
         // Subtitle with animation
         textSize(16);
