@@ -125,11 +125,13 @@ class Environment {
         translate(playerPos.x, playerPos.y, playerPos.z);
 
         // Draw the cube shape
+        if (!isNight) shader.setup(0, true);
         if (isNight) {
             shape(envNight);
         } else {
             shape(envDay);
         }
+        if (!isNight) resetShader();
 
         // Re-enable depth testing for everything else
         hint(ENABLE_DEPTH_TEST);
